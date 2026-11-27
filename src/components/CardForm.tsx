@@ -603,7 +603,7 @@ export const CardForm: React.FC<CardFormProps> = ({
                   <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5">
                     {submissionSuccess
                       ? `${cardInfo?.niceType || 'Payment instrument'} passed Luhn mod-10 checksum, length, expiry, ${codeName}, cardholder, and postal validation.`
-                      : 'One or more instrument fields failed Braintree card-validator checks. Review highlighted fields above.'}
+                      : 'One or more instrument fields failed validation checks. Review highlighted fields above.'}
                   </p>
                 </div>
               </div>

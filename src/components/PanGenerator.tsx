@@ -205,7 +205,7 @@ export const PanGenerator: React.FC<PanGeneratorProps> = ({
       'Length',
       'Expiry',
       'Security Code',
-      'Braintree Valid',
+      'Network Valid',
     ]
     const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`
     const rows = generatedCards.map((c) => [
@@ -515,7 +515,7 @@ export const PanGenerator: React.FC<PanGeneratorProps> = ({
             </div>
           </div>
           <div className="px-5 py-3 bg-[var(--surface)]">
-            <div className="ledger-label mb-0.5">Braintree Valid</div>
+            <div className="ledger-label mb-0.5">Network Valid</div>
             <div className="font-mono text-sm font-semibold text-[var(--ok)] pt-1">
               {luhnValidCount}/{generatedCards.length} verified
             </div>
@@ -603,7 +603,7 @@ export const PanGenerator: React.FC<PanGeneratorProps> = ({
                         </span>
                       ) : (
                         <span
-                          title="Passes Luhn mod-10 checksum; BIN or length is outside Braintree's 15 registered networks"
+                          title="Passes Luhn mod-10 checksum; BIN or length is outside the 15 registered ISO/IEC 7812 networks"
                           className="inline-flex items-center px-2 py-0.5 rounded-sm font-mono text-[10px] font-semibold tracking-wider uppercase border bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--warn-border)]"
                         >
                           LUHN OK
@@ -809,7 +809,7 @@ export const PanGenerator: React.FC<PanGeneratorProps> = ({
                 <div>
                   {checkDigitAnalysis.validation.isValid ? (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-sm font-mono text-[10px] font-semibold tracking-wider uppercase border bg-[var(--ok-bg)] text-[var(--ok)] border-[var(--ok-border)]">
-                      BRAINTREE VALID
+                      SCHEME VALID
                     </span>
                   ) : (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-sm font-mono text-[10px] font-semibold tracking-wider uppercase border bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--warn-border)]">

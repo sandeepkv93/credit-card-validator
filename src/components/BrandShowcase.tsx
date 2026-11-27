@@ -73,9 +73,8 @@ export const BrandShowcase: React.FC<BrandShowcaseProps> = ({
             </span>
           </div>
           <p className="text-xs text-[var(--ink-secondary)] mt-0.5 max-w-2xl">
-            15 payment networks supported by Braintree{' '}
-            <code className="font-mono text-[11px] text-[var(--ink)]">card-validator</code> with
-            pattern, length, gap, and security code specifications.
+            15 payment networks with ISO/IEC 7812 prefix recognition, permitted lengths, spacing
+            gaps, and security code specifications.
           </p>
         </div>
 

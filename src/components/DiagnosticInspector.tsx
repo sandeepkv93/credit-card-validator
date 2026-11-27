@@ -275,10 +275,10 @@ export const DiagnosticInspector: React.FC<DiagnosticInspectorProps> = ({
       <div className="px-5 border-b border-[var(--border)] bg-[var(--surface-subtle)]/55 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="py-3.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <h3 className="text-sm font-semibold tracking-tight text-[var(--ink)]">
-            Braintree Engine Telemetry
+            Validation Engine Telemetry
           </h3>
           <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-            card-validator v10.0.4
+            ISO/IEC 7812 · Luhn Mod-10
           </span>
         </div>
 

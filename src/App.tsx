@@ -55,7 +55,7 @@ const TAB_COPY: Record<
     eyebrow: 'ISO/IEC 7812 · Client-Side Verification',
     title: 'Payment Card Validator',
     subtitle:
-      'Real-time BIN recognition, Luhn modulo-10 checksum tracing, expiration checks, and security code rules executed locally via Braintree card-validator.',
+      'Real-time BIN recognition, Luhn modulo-10 checksum tracing, expiration checks, and security code rules executed locally in your browser.',
   },
   generator: {
     eyebrow: 'Synthetic QA Data · Luhn Mod-10',
@@ -64,10 +64,10 @@ const TAB_COPY: Record<
       'Synthesize Luhn-valid test card numbers for all 15 networks or custom BIN/IIN prefixes, and calculate exact trailing check digits for partial payloads.',
   },
   inspector: {
-    eyebrow: 'Telemetry · Braintree v10.0.4',
+    eyebrow: 'Telemetry · Validation Engine',
     title: 'Diagnostic Inspector',
     subtitle:
-      'Inspect live return payloads from every card-validator primitive alongside a step-by-step Luhn checksum calculation tape.',
+      'Inspect live validation outputs across every payment field alongside a step-by-step Luhn checksum calculation tape.',
   },
   batch: {
     eyebrow: 'Bulk Processing · CSV & JSON',
@@ -79,7 +79,7 @@ const TAB_COPY: Record<
     eyebrow: 'Network Registry · 15 Schemes',
     title: 'Supported Card Networks',
     subtitle:
-      'Reference specification for all 15 payment schemes recognized by card-validator, including permitted lengths, gap patterns, and code standards.',
+      'Reference specification for all 15 supported payment schemes, including permitted lengths, gap patterns, and security code standards.',
   },
 }
 

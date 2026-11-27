@@ -12,17 +12,6 @@ export const Footer: React.FC = () => {
 
         <div className="flex items-center gap-3 font-mono text-[11px] shrink-0">
           <a
-            href="https://github.com/braintree/card-validator"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[var(--ink-secondary)] hover:text-[var(--ink)] underline-offset-4 hover:underline transition-colors"
-          >
-            braintree/card-validator
-          </a>
-          <span className="text-[var(--border-strong)]" aria-hidden="true">
-            /
-          </span>
-          <a
             href="https://en.wikipedia.org/wiki/ISO/IEC_7812"
             target="_blank"
             rel="noopener noreferrer"
@@ -34,12 +23,12 @@ export const Footer: React.FC = () => {
             /
           </span>
           <a
-            href="https://pages.github.com/"
+            href="https://en.wikipedia.org/wiki/Luhn_algorithm"
             target="_blank"
             rel="noopener noreferrer"
             className="text-[var(--ink-secondary)] hover:text-[var(--ink)] underline-offset-4 hover:underline transition-colors"
           >
-            GitHub Pages
+            Luhn Mod-10
           </a>
         </div>
       </div>
