@@ -5,14 +5,14 @@ import {
   AmericanExpressIcon,
   DiscoverIcon,
   DinersClubIcon,
-  JcbIcon,
+  JCBIcon,
   UnionPayIcon,
   MaestroIcon,
   EloIcon,
   MirIcon,
   HipercardIcon,
   HiperIcon,
-} from 'react-svg-credit-card-payment-icons'
+} from 'react-svg-credit-card-payment-icons/icons/flat'
 import { CreditCard } from 'lucide-react'
 
 interface CardBrandLogoProps {
@@ -73,7 +73,7 @@ export const CardBrandLogo: React.FC<CardBrandLogoProps> = ({
     case 'jcb':
       return (
         <div className={baseContainer} title="JCB">
-          <JcbIcon className="w-full h-full object-contain" />
+          <JCBIcon className="w-full h-full object-contain" />
         </div>
       )
 

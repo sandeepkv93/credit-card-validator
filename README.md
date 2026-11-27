@@ -1,74 +1,87 @@
-# 💳 Credit Card Validator & Inspector
+# CardValidator — Payment Card & BIN Verification Workbench
 
-A modern, responsive, client-side web application for validating and inspecting credit cards in real time. Built with **React 19**, **TypeScript**, **Tailwind CSS v4**, and powered completely by [Braintree's official `card-validator`](https://github.com/braintree/card-validator) library.
+A pure client-side payment card validator, ISO/IEC 7812 network inspector, Luhn modulo-10 step tracer, synthetic test PAN generator, and batch audit tool. Built with **React 19**, **TypeScript**, **Tailwind CSS v4**, and powered completely by [Braintree's `card-validator`](https://github.com/braintree/card-validator).
 
-🔗 **Live Demo:** [https://sandeepkv93.github.io/credit-card-validator/](https://sandeepkv93.github.io/credit-card-validator/)
-
-Designed for seamless deployment to **GitHub Pages**.
+**Live Demo:** https://sandeepkv93.github.io/credit-card-validator/
 
 ---
 
-## ✨ Features
+## Preview
 
-- **Interactive 3D Flipping Card**:
-  - Realistic card with EMV golden contact chip, NFC contactless payment wave, dynamic network branding, and embossed typography.
-  - Auto-flips to the reverse signature strip when focusing on the CVV/CVC field.
-  - Formats card numbers in real-time according to card-specific gaps (e.g. `4-6-5` for American Express, `4-4-4-4` for Visa/Mastercard, `4-6-4` for Diners Club).
-  - Dynamic brand styling, metallic gradient, and glowing ambient drop shadows for 15+ payment networks.
+### Interactive Validator (Archival Paper & Obsidian Vault Themes)
 
-- **Complete Braintree `card-validator` Integration**:
-  - `cardValidator.number`: Card network pattern matching, Luhn modulo-10 checksum validation, allowed length checks.
-  - `cardValidator.expirationDate`: Expiration date parsing, validity checking, past date detection.
-  - `cardValidator.expirationMonth` & `expirationYear`: Fine-grained expiration diagnostics (e.g., current year check, valid for this year).
-  - `cardValidator.cvv`: Dynamic security code verification (matches expected size, e.g. 4-digit CID for Amex, 3-digit CVV for Visa).
-  - `cardValidator.cardholderName`: Format & length validation.
-  - `cardValidator.postalCode`: Billing ZIP / postal code validation (international support).
-  - `cardValidator.creditCardType`: Direct access to network specifications, allowed lengths, and gaps.
+![Payment Card Validator — Light Mode](docs/screenshots/validator-light.png)
 
-- **Deep Diagnostic Inspector**:
-  - Real-time inspector displaying the complete raw JSON responses from all `card-validator` API functions.
-  - Interactive **Luhn Algorithm Visualizer** showing the step-by-step breakdown of doubling alternating digits and calculating the modulo-10 checksum.
+![Payment Card Validator — Dark Mode](docs/screenshots/validator-dark.png)
 
-- **Batch Card Validator**:
-  - Bulk validation for multiple card numbers at once.
-  - Real-time statistics: Total Cards, Valid (Luhn Passed), and Invalid / Failed.
-  - Filter by status and export results as **CSV** or **JSON**.
+### Test PAN & Check-Digit Generator
 
-- **15 Supported Card Networks & Test Presets**:
-  - Visa, Mastercard, American Express, Discover, Diners Club, JCB, UnionPay, Maestro, Elo, Mir, Hiper, Hipercard, Troy, Verve, and Naranja.
-  - Quick 1-click test cards for valid and edge-case scenarios (e.g. failing Luhn checksum, expired date).
-
-- **100% Client-Side & Privacy First**:
-  - All validations execute strictly in the client's browser.
-  - Zero server calls, zero telemetry, zero card data storage.
+![Synthetic Test PAN & Luhn Check-Digit Generator](docs/screenshots/generator-light.png)
 
 ---
 
-## 🚀 Deployment to GitHub Pages
+## Capabilities
 
-The project is pre-configured with relative asset paths (`base: './'`) in `vite.config.ts`, ensuring it works under any GitHub Pages repository path without configuration changes.
+- **Interactive Card Specimen & Verification Workbench**
+  - ISO/IEC 7810 ID-1 physical card specimen with matte metallic network finishes, guilloché pattern overlay, SVG gold EMV contact chip, EMVCo contactless arcs, and a 3D reverse face (magnetic stripe, signature band, security code window, and foil rosette) that flips automatically on security-code focus.
+  - Real-time gap-aware PAN formatting (`4-4-4-4`, `4-6-5` for American Express, `4-6-4` for Diners Club), show/hide CVV toggle, BIN/IIN prefix readout, and an itemized **Verification Certificate** audit receipt on submission.
+- **Synthetic Test PAN & Check-Digit Generator**
+  - Synthesizes Luhn-valid test card batches (`1 / 5 / 10 / 25` unique numbers) across all 15 supported networks or any custom BIN/IIN prefix, respecting permitted lengths and avoiding overlapping BIN sub-range collisions.
+  - Built-in **Luhn Check-Digit Calculator** computes the exact trailing check digit for any 1–18 digit partial payload with the live `(10 − (payloadSum mod 10)) mod 10` formula, Braintree network/length verdict, one-click **Inspect** handoff into the Validator, and **Audit in Batch** handoff.
+- **Braintree Engine Telemetry & Luhn Mod-10 Tape**
+  - Hairline 2×2 **API Matrix** exposing live outputs from `cardValidator.number()`, `expirationDate()`, `expirationMonth()`, `expirationYear()`, `cvv()`, `cardholderName()`, and `postalCode()`.
+  - Mathematical **Luhn Modulo-10 Calculation Tape** displaying right-to-left digit indices, alternating `×2`/`×1` weights, `>9` digit-sum reductions, and final sum modulo 10.
+  - Syntax-highlighted **JSON Payload** inspector with one-click copy.
+- **Batch PAN Audit**
+  - Bulk validation for newline- or delimiter-separated (`comma`, `tab`, `pipe`) card lists with pass-rate summary, status filters (`All`, `Valid`, `Invalid`), JSON copy, and RFC-escaped CSV export.
+- **ISO/IEC 7812 Network Directory (15 Schemes)**
+  - Searchable directory of all 15 payment schemes (`Visa`, `Mastercard`, `American Express`, `Discover`, `Diners Club`, `JCB`, `UnionPay`, `Maestro`, `Elo`, `Mir`, `Hiper`, `Hipercard`, `Troy`, `Verve`, `Naranja`) with official vector marks, permitted lengths, spacing gaps, security code standards, and one-click test specimen loading.
+- **100% Client-Side Execution**
+  - Zero network calls, zero analytics, and zero data persistence. All validation and generation runs strictly in the browser.
 
-### Option A: Automated GitHub Actions (Recommended)
+---
 
-A workflow file is already included at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+## Local Development
 
-1. Push your repository to GitHub:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit"
-   git remote add origin https://github.com/<your-username>/<your-repo-name>.git
-   git branch -M main
-   git push -u origin main
-   ```
-2. In your GitHub repository:
-   - Go to **Settings** > **Pages**.
-   - Under **Build and deployment** > **Source**, select **GitHub Actions**.
-3. Every push to `main` will automatically build and publish your site!
+### Prerequisites
 
-### Option B: Manual CLI Deployment
+- Node.js 22+
+- npm
 
-You can deploy directly to the `gh-pages` branch using:
+### Commands
+
+```bash
+# Install dependencies
+npm ci
+
+# Start local dev server
+npm run dev
+
+# Lint with oxlint
+npm run lint
+
+# Run unit tests (Vitest)
+npm test
+
+# Typecheck & build production bundle
+npm run build
+
+# Preview production bundle locally
+npm run preview
+```
+
+---
+
+## Deployment to GitHub Pages
+
+The repository ships with a two-job GitHub Actions workflow at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+
+1. **`build` job**: runs `npm ci`, `npm run lint`, `npm test`, and `npm run build`, then uploads `./dist` as a Pages artifact.
+2. **`deploy` job** (`needs: build`): publishes the uploaded artifact to GitHub Pages.
+
+Ensure **Settings → Pages → Build and deployment → Source** is set to **GitHub Actions**. Every push to `main` automatically verifies lint, tests, and build before publishing.
+
+Manual deployment via `gh-pages` is also available:
 
 ```bash
 npm run deploy
@@ -76,64 +89,42 @@ npm run deploy
 
 ---
 
-## 💻 Local Development
+## Project Architecture
 
-### Prerequisites
-- Node.js (v18 or newer recommended, tested on Node 22 & 24)
-- npm
-
-### Installation & Run
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Start local dev server
-npm run dev
-
-# 3. Build production bundle
-npm run build
-
-# 4. Preview production build locally
-npm run preview
-```
-
----
-
-## 📁 Project Architecture
-
-```
+```text
 credit-card-validator/
-├── .github/
-│   └── workflows/
-│       └── deploy.yml              # Automated GitHub Pages CI/CD workflow
+├── .github/workflows/
+│   └── deploy.yml                   # Split build + deploy GitHub Pages CI workflow
+├── docs/screenshots/                # Light, dark, and generator screenshots
 ├── public/
-│   └── favicon.svg                 # Credit card SVG icon
+│   └── favicon.svg                  # Custom emerald/brass card mark
 ├── src/
 │   ├── components/
-│   │   ├── BatchValidator.tsx      # Multi-card bulk testing & CSV/JSON export
-│   │   ├── BrandShowcase.tsx       # 15-network card catalog with test presets
-│   │   ├── CardBrandLogo.tsx       # Vector SVG logos for payment card brands
-│   │   ├── CardForm.tsx            # Form with real-time feedback & validation
-│   │   ├── CreditCardVisual.tsx    # 3D flipping interactive card visual
-│   │   ├── DiagnosticInspector.tsx # Deep API inspector & Luhn visualizer
-│   │   ├── Footer.tsx              # Safe client-side statement & links
-│   │   └── Navbar.tsx              # Top navigation, theme switcher, tabs
+│   │   ├── BatchValidator.tsx       # Bulk PAN audit ledger with CSV/JSON export
+│   │   ├── BrandShowcase.tsx        # Searchable 15-network ISO/IEC 7812 directory
+│   │   ├── CardBrandLogo.tsx        # Official flat vector SVGs for all 15 issuers
+│   │   ├── CardForm.tsx             # Precision card input workbench & audit stamp
+│   │   ├── CreditCardVisual.tsx     # Interactive 3D ISO/IEC 7810 ID-1 card specimen
+│   │   ├── DiagnosticInspector.tsx  # API Matrix, Luhn Mod-10 tape, and JSON viewer
+│   │   ├── Footer.tsx               # Client-side privacy colophon
+│   │   ├── Navbar.tsx               # Architectural navigation bar & theme toggle
+│   │   └── PanGenerator.tsx         # Synthetic test PAN & check-digit generator
 │   ├── types/
-│   │   └── card.ts                 # TypeScript interfaces
+│   │   └── card.ts                  # Shared TypeScript interfaces
 │   ├── utils/
-│   │   └── cardValidator.ts        # Braintree card-validator wrappers & presets
-│   ├── App.tsx                     # Main application layout & reactive state
-│   ├── index.css                   # Tailwind CSS v4 styling & 3D card classes
-│   └── main.tsx                    # React DOM root entry
+│   │   ├── cardValidator.ts         # Braintree wrappers, Luhn engine, PAN generator
+│   │   └── cardValidator.test.ts    # Vitest unit test suite
+│   ├── App.tsx                      # Main shell, editorial masthead, lazy tab routing
+│   ├── index.css                    # Archival paper & obsidian vault design tokens
+│   └── main.tsx                     # React DOM entry point
+├── index.html                       # Typography & flash-free theme init
 ├── package.json
 ├── tsconfig.app.json
-├── vite.config.ts                  # Vite config with @tailwindcss/vite & base: './'
-└── README.md
+└── vite.config.ts
 ```
 
 ---
 
-## 🛡️ License
+## License
 
-MIT License. Uses [braintree/card-validator](https://github.com/braintree/card-validator) (MIT License).
+MIT License. Powered by [braintree/card-validator](https://github.com/braintree/card-validator) (MIT).

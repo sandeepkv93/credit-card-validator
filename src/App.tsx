@@ -1,13 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { Navbar, type ActiveTab } from './components/Navbar'
 import { CreditCardVisual } from './components/CreditCardVisual'
 import { CardForm } from './components/CardForm'
 import { DiagnosticInspector } from './components/DiagnosticInspector'
-import { PanGenerator } from './components/PanGenerator'
-import { BatchValidator } from './components/BatchValidator'
-import { BrandShowcase } from './components/BrandShowcase'
 import { Footer } from './components/Footer'
 import type { CardFormData, GeneratedCardItem, PresetCardItem } from './types/card'
+
+const PanGenerator = lazy(() =>
+  import('./components/PanGenerator').then((m) => ({ default: m.PanGenerator }))
+)
+const BatchValidator = lazy(() =>
+  import('./components/BatchValidator').then((m) => ({ default: m.BatchValidator }))
+)
+const BrandShowcase = lazy(() =>
+  import('./components/BrandShowcase').then((m) => ({ default: m.BrandShowcase }))
+)
 import {
   validateCardNumber,
   validateExpirationDate,
@@ -340,46 +347,55 @@ export function App() {
           </div>
         )}
 
-        {/* Tab 2: Synthetic PAN & Check-Digit Generator */}
-        {activeTab === 'generator' && (
-          <PanGenerator
-            onInspectCard={handleInspectGeneratedCard}
-            onSendToBatch={handleSendGeneratedToBatch}
-          />
-        )}
-
-        {/* Tab 3: Full Diagnostic Inspector */}
-        {activeTab === 'inspector' && (
-          <div className="space-y-6 animate-panel-enter">
-            <DiagnosticInspector
-              formData={formData}
-              numberValidation={numberValidation}
-              expirationValidation={expirationValidation}
-              cvvValidation={cvvValidation}
-              nameValidation={nameValidation}
-              postalValidation={postalValidation}
+        {/* Lazy-loaded Secondary Workbench Tabs */}
+        <Suspense
+          fallback={
+            <div className="ledger-panel rounded-lg px-6 py-12 text-center font-mono text-xs text-[var(--ink-muted)]">
+              Loading module…
+            </div>
+          }
+        >
+          {/* Tab 2: Synthetic PAN & Check-Digit Generator */}
+          {activeTab === 'generator' && (
+            <PanGenerator
+              onInspectCard={handleInspectGeneratedCard}
+              onSendToBatch={handleSendGeneratedToBatch}
             />
-          </div>
-        )}
+          )}
 
-        {/* Tab 4: Batch Validator */}
-        {activeTab === 'batch' && (
-          <BatchValidator
-            inputText={batchInput}
-            onInputTextChange={setBatchInput}
-          />
-        )}
+          {/* Tab 3: Full Diagnostic Inspector */}
+          {activeTab === 'inspector' && (
+            <div className="space-y-6 animate-panel-enter">
+              <DiagnosticInspector
+                formData={formData}
+                numberValidation={numberValidation}
+                expirationValidation={expirationValidation}
+                cvvValidation={cvvValidation}
+                nameValidation={nameValidation}
+                postalValidation={postalValidation}
+              />
+            </div>
+          )}
 
-        {/* Tab 4: Supported Brands & Presets */}
-        {activeTab === 'brands' && (
-          <BrandShowcase
-            onSelectPreset={(preset) => {
-              handleSelectPreset(preset)
-              setActiveTab('interactive')
-            }}
-            currentBrand={numberValidation.card?.type}
-          />
-        )}
+          {/* Tab 4: Batch Validator */}
+          {activeTab === 'batch' && (
+            <BatchValidator
+              inputText={batchInput}
+              onInputTextChange={setBatchInput}
+            />
+          )}
+
+          {/* Tab 5: Supported Brands & Presets */}
+          {activeTab === 'brands' && (
+            <BrandShowcase
+              onSelectPreset={(preset) => {
+                handleSelectPreset(preset)
+                setActiveTab('interactive')
+              }}
+              currentBrand={numberValidation.card?.type}
+            />
+          )}
+        </Suspense>
       </main>
 
       {/* Footer */}
