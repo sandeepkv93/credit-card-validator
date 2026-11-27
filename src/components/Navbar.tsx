@@ -1,7 +1,7 @@
 import React from 'react'
 import { Moon, Sun } from 'lucide-react'
 
-export type ActiveTab = 'interactive' | 'batch' | 'inspector' | 'brands'
+export type ActiveTab = 'interactive' | 'generator' | 'batch' | 'inspector' | 'brands'
 
 interface NavbarProps {
   activeTab: ActiveTab
@@ -12,6 +12,7 @@ interface NavbarProps {
 
 const NAV_ITEMS: ReadonlyArray<{ id: ActiveTab; label: string }> = [
   { id: 'interactive', label: 'Validator' },
+  { id: 'generator', label: 'Generator' },
   { id: 'inspector', label: 'API & Luhn' },
   { id: 'batch', label: 'Batch Audit' },
   { id: 'brands', label: 'Networks (15)' },

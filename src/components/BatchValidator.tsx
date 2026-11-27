@@ -14,8 +14,24 @@ const SAMPLE_BATCH_INPUT = Array.from(
 
 type FilterMode = 'all' | 'valid' | 'invalid'
 
-export const BatchValidator: React.FC = () => {
-  const [inputText, setInputText] = useState(SAMPLE_BATCH_INPUT)
+interface BatchValidatorProps {
+  inputText?: string
+  onInputTextChange?: (next: string) => void
+}
+
+export const BatchValidator: React.FC<BatchValidatorProps> = ({
+  inputText: controlledInput,
+  onInputTextChange,
+}) => {
+  const [internalInput, setInternalInput] = useState(SAMPLE_BATCH_INPUT)
+  const inputText = controlledInput !== undefined ? controlledInput : internalInput
+  const setInputText = (next: string) => {
+    if (onInputTextChange) {
+      onInputTextChange(next)
+    } else {
+      setInternalInput(next)
+    }
+  }
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [copied, setCopied] = useState(false)
   const copyTimerRef = useRef<number | null>(null)

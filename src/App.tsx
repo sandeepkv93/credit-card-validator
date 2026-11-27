@@ -3,10 +3,11 @@ import { Navbar, type ActiveTab } from './components/Navbar'
 import { CreditCardVisual } from './components/CreditCardVisual'
 import { CardForm } from './components/CardForm'
 import { DiagnosticInspector } from './components/DiagnosticInspector'
+import { PanGenerator } from './components/PanGenerator'
 import { BatchValidator } from './components/BatchValidator'
 import { BrandShowcase } from './components/BrandShowcase'
 import { Footer } from './components/Footer'
-import type { CardFormData, PresetCardItem } from './types/card'
+import type { CardFormData, GeneratedCardItem, PresetCardItem } from './types/card'
 import {
   validateCardNumber,
   validateExpirationDate,
@@ -31,6 +32,14 @@ function buildFormDataFromPreset(preset: PresetCardItem): CardFormData {
   }
 }
 
+const DEFAULT_BATCH_INPUT = Array.from(
+  new Set([
+    ...PRESET_CARDS.map((p) => p.number),
+    '1234567890123456',
+    '5555555555554444',
+  ])
+).join('\n')
+
 const TAB_COPY: Record<
   ActiveTab,
   { eyebrow: string; title: string; subtitle: string }
@@ -40,6 +49,12 @@ const TAB_COPY: Record<
     title: 'Payment Card Validator',
     subtitle:
       'Real-time BIN recognition, Luhn modulo-10 checksum tracing, expiration checks, and security code rules executed locally via Braintree card-validator.',
+  },
+  generator: {
+    eyebrow: 'Synthetic QA Data · Luhn Mod-10',
+    title: 'Test PAN & Check-Digit Generator',
+    subtitle:
+      'Synthesize Luhn-valid test card numbers for all 15 networks or custom BIN/IIN prefixes, and calculate exact trailing check digits for partial payloads.',
   },
   inspector: {
     eyebrow: 'Telemetry · Braintree v10.0.4',
@@ -64,6 +79,7 @@ const TAB_COPY: Record<
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('interactive')
   const [isFlipped, setIsFlipped] = useState(false)
+  const [batchInput, setBatchInput] = useState<string>(DEFAULT_BATCH_INPUT)
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('theme')
@@ -129,6 +145,25 @@ export function App() {
   const handleSelectPreset = (preset: PresetCardItem) => {
     setFormData(buildFormDataFromPreset(preset))
     setIsFlipped(false)
+  }
+
+  const handleInspectGeneratedCard = (item: GeneratedCardItem) => {
+    const val = validateCardNumber(item.rawNumber)
+    const gaps = val.card?.gaps || [4, 8, 12]
+    setFormData({
+      number: formatCardNumber(item.rawNumber, gaps),
+      holderName: 'TEST SPECIMEN',
+      expiration: formatExpirationDate(`${item.expMonth}${item.expYear}`),
+      cvv: item.cvv,
+      postalCode: '94103',
+    })
+    setIsFlipped(false)
+    setActiveTab('interactive')
+  }
+
+  const handleSendGeneratedToBatch = (numbers: string[]) => {
+    setBatchInput(numbers.join('\n'))
+    setActiveTab('batch')
   }
 
   const headerMeta = TAB_COPY[activeTab]
@@ -305,7 +340,15 @@ export function App() {
           </div>
         )}
 
-        {/* Tab 2: Full Diagnostic Inspector */}
+        {/* Tab 2: Synthetic PAN & Check-Digit Generator */}
+        {activeTab === 'generator' && (
+          <PanGenerator
+            onInspectCard={handleInspectGeneratedCard}
+            onSendToBatch={handleSendGeneratedToBatch}
+          />
+        )}
+
+        {/* Tab 3: Full Diagnostic Inspector */}
         {activeTab === 'inspector' && (
           <div className="space-y-6 animate-panel-enter">
             <DiagnosticInspector
@@ -319,8 +362,13 @@ export function App() {
           </div>
         )}
 
-        {/* Tab 3: Batch Validator */}
-        {activeTab === 'batch' && <BatchValidator />}
+        {/* Tab 4: Batch Validator */}
+        {activeTab === 'batch' && (
+          <BatchValidator
+            inputText={batchInput}
+            onInputTextChange={setBatchInput}
+          />
+        )}
 
         {/* Tab 4: Supported Brands & Presets */}
         {activeTab === 'brands' && (

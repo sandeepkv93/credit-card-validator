@@ -8,6 +8,9 @@ import type {
   GenericValidation,
   PresetCardItem,
   BatchItemResult,
+  GenerateCardOptions,
+  GeneratedCardItem,
+  CheckDigitAnalysis,
 } from '../types/card'
 
 /**
@@ -661,3 +664,242 @@ export function processBatchValidation(input: string): BatchItemResult[] {
     }
   })
 }
+
+/**
+ * Cryptographically unbiased random integer in [0, maxExclusive - 1].
+ */
+function randomInt(maxExclusive: number): number {
+  if (maxExclusive <= 1) return 0
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive
+    const buf = new Uint32Array(1)
+    let value = 0
+    do {
+      globalThis.crypto.getRandomValues(buf)
+      value = buf[0]
+    } while (value >= limit)
+    return value % maxExclusive
+  }
+  return Math.floor(Math.random() * maxExclusive)
+}
+
+/**
+ * Computes the Luhn modulo-10 check digit (0-9) for a partial PAN payload
+ * (all digits EXCEPT the final check digit).
+ */
+export function computeLuhnCheckDigit(partialDigits: string): number | null {
+  const digits = partialDigits.replace(/\D/g, '')
+  if (!digits) return null
+
+  let sum = 0
+  // Because the check digit will sit at position 1 from the right (×1),
+  // the rightmost payload digit sits at position 2 from the right (×2).
+  let isDoubled = true
+
+  for (let i = digits.length - 1; i >= 0; i--) {
+    const digit = parseInt(digits[i], 10)
+    if (isDoubled) {
+      const doubled = digit * 2
+      sum += doubled > 9 ? doubled - 9 : doubled
+    } else {
+      sum += digit
+    }
+    isDoubled = !isDoubled
+  }
+
+  return (10 - (sum % 10)) % 10
+}
+
+/**
+ * Produces a full check-digit analysis for a partial PAN payload, including
+ * payload sum, exact check digit, completed formatted PAN, and Braintree validation.
+ */
+export function buildCheckDigitAnalysis(partialInput: string): CheckDigitAnalysis | null {
+  const payloadDigits = partialInput.replace(/\D/g, '').slice(0, 18)
+  if (!payloadDigits) return null
+
+  let payloadSum = 0
+  let isDoubled = true
+  for (let i = payloadDigits.length - 1; i >= 0; i--) {
+    const digit = parseInt(payloadDigits[i], 10)
+    if (isDoubled) {
+      const doubled = digit * 2
+      payloadSum += doubled > 9 ? doubled - 9 : doubled
+    } else {
+      payloadSum += digit
+    }
+    isDoubled = !isDoubled
+  }
+
+  const checkDigit = (10 - (payloadSum % 10)) % 10
+  const completedNumber = `${payloadDigits}${checkDigit}`
+  const validation = validateCardNumber(completedNumber)
+  const gaps = validation.card?.gaps || [4, 8, 12]
+  const formattedNumber = formatCardNumber(completedNumber, gaps)
+
+  return {
+    payloadDigits,
+    checkDigit,
+    completedNumber,
+    formattedNumber,
+    payloadSum,
+    completedSum: payloadSum + checkDigit,
+    validation,
+  }
+}
+
+/**
+ * Returns all 15 supported Braintree network specifications.
+ */
+export function getSupportedNetworkSpecs(): CardBrandInfo[] {
+  const types = creditCardType.types as Record<string, string>
+  return Object.keys(types).map((key) => {
+    const info = creditCardType.getTypeInfo(types[key])
+    return info as CardBrandInfo
+  })
+}
+
+function pickRandomPrefixFromPatterns(patterns: (number | number[])[]): string {
+  if (!patterns || patterns.length === 0) return '4'
+  const chosen = patterns[randomInt(patterns.length)]
+  if (Array.isArray(chosen) && chosen.length === 2) {
+    const min = Math.min(chosen[0], chosen[1])
+    const max = Math.max(chosen[0], chosen[1])
+    return String(min + randomInt(max - min + 1))
+  }
+  return String(chosen)
+}
+
+function generateRandomDigits(count: number): string {
+  let out = ''
+  for (let i = 0; i < count; i++) {
+    out += String(randomInt(10))
+  }
+  return out
+}
+
+function generateSyntheticExpiry(): { expMonth: string; expYear: string } {
+  const month = String(1 + randomInt(12)).padStart(2, '0')
+  const year = getRelativeExpiryYear(1 + randomInt(5))
+  return { expMonth: month, expYear: year }
+}
+
+/**
+ * Generates a single Luhn-valid synthetic test card for a chosen Braintree
+ * network (or custom BIN/IIN prefix) and target PAN length.
+ */
+export function generateTestCard(
+  options: GenerateCardOptions,
+  idPrefix = 'gen'
+): GeneratedCardItem {
+  const isCustomMode = options.networkType === 'custom'
+  const cleanedCustomPrefix = (options.customPrefix || '').replace(/\D/g, '').slice(0, 18)
+  const networkInfo = !isCustomMode
+    ? (creditCardType.getTypeInfo(options.networkType) as CardBrandInfo | undefined)
+    : undefined
+
+  const defaultLength = networkInfo?.lengths?.[0] ?? 16
+  const requestedLength = Number.isFinite(options.length) ? options.length : defaultLength
+  const clampedRequested = Math.min(19, Math.max(12, Math.round(requestedLength)))
+  const targetLength = Math.min(19, Math.max(cleanedCustomPrefix.length + 1, clampedRequested))
+
+  const mustMatchNetwork = !isCustomMode && !cleanedCustomPrefix && Boolean(networkInfo)
+  let rawNumber = ''
+  let validation: CardNumberValidation = validateCardNumber('')
+  let checkDigit = 0
+
+  // Retry loop prevents overlapping BIN prefixes (e.g. Visa '4' accidentally landing on Elo '401178')
+  const maxAttempts = mustMatchNetwork ? 64 : 1
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let prefix = cleanedCustomPrefix
+    if (!prefix) {
+      prefix = networkInfo
+        ? pickRandomPrefixFromPatterns(networkInfo.patterns)
+        : '4'
+    }
+
+    const bodyLimit = Math.max(1, targetLength - 1)
+    const truncatedPrefix = prefix.slice(0, bodyLimit)
+    const fillerCount = Math.max(0, bodyLimit - truncatedPrefix.length)
+    const payload = `${truncatedPrefix}${generateRandomDigits(fillerCount)}`
+    const computed = computeLuhnCheckDigit(payload) ?? 0
+    const candidate = `${payload}${computed}`
+    const candidateVal = validateCardNumber(candidate)
+
+    rawNumber = candidate
+    validation = candidateVal
+    checkDigit = computed
+
+    if (!mustMatchNetwork) break
+    if (candidateVal.isValid && candidateVal.card?.type === options.networkType) {
+      break
+    }
+  }
+
+  // Deterministic fallback to a known-safe preset prefix if random draws all collided
+  if (
+    mustMatchNetwork &&
+    (!validation.isValid || validation.card?.type !== options.networkType)
+  ) {
+    const safePreset = PRESET_CARDS.find(
+      (p) => p.type === options.networkType && p.isValid
+    )
+    if (safePreset) {
+      const bodyLimit = Math.max(1, targetLength - 1)
+      const safeBin = safePreset.number.slice(0, Math.min(6, bodyLimit))
+      const payload = `${safeBin}${generateRandomDigits(Math.max(0, bodyLimit - safeBin.length))}`
+      const computed = computeLuhnCheckDigit(payload) ?? 0
+      rawNumber = `${payload}${computed}`
+      validation = validateCardNumber(rawNumber)
+      checkDigit = computed
+    }
+  }
+
+  const detectedCard = validation.card
+  const gaps = detectedCard?.gaps || networkInfo?.gaps || [4, 8, 12]
+  const codeName = detectedCard?.code?.name || networkInfo?.code?.name || 'CVV'
+  const codeSize = detectedCard?.code?.size || networkInfo?.code?.size || 3
+  const { expMonth, expYear } = generateSyntheticExpiry()
+  const cvv = generateRandomDigits(codeSize)
+
+  return {
+    id: `${idPrefix}-${rawNumber}-${randomInt(1_000_000)}`,
+    rawNumber,
+    formattedNumber: formatCardNumber(rawNumber, gaps),
+    bin: rawNumber.slice(0, 6),
+    checkDigit,
+    networkType: detectedCard?.type ?? null,
+    networkName: detectedCard?.niceType || 'Custom / Unregistered BIN',
+    length: rawNumber.length,
+    expMonth,
+    expYear,
+    cvv,
+    codeName,
+    codeSize,
+    isValid: validation.isValid,
+    isPotentiallyValid: validation.isPotentiallyValid,
+  }
+}
+
+/**
+ * Generates a batch of unique Luhn-valid synthetic test cards.
+ */
+export function generateTestCardBatch(
+  options: GenerateCardOptions & { count: number }
+): GeneratedCardItem[] {
+  const safeCount = Math.max(1, Math.min(50, Math.round(options.count)))
+  const results: GeneratedCardItem[] = []
+  const seen = new Set<string>()
+  const maxIterations = safeCount * 8
+
+  for (let i = 0; i < maxIterations && results.length < safeCount; i++) {
+    const item = generateTestCard(options, `gen-${results.length + 1}`)
+    if (!seen.has(item.rawNumber)) {
+      seen.add(item.rawNumber)
+      results.push(item)
+    }
+  }
+
+  return results
+}
+

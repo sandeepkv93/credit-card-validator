@@ -81,3 +81,41 @@ export interface BatchItemResult {
   codeName: string
   codeSize: number
 }
+
+export interface GenerateCardOptions {
+  /** Target Braintree card type slug (e.g. 'visa', 'american-express'), or 'custom' for arbitrary BIN prefix. */
+  networkType: string
+  /** Desired total PAN length including the Luhn check digit. */
+  length: number
+  /** Optional custom numeric BIN/IIN prefix (e.g. '424242'). */
+  customPrefix?: string
+}
+
+export interface GeneratedCardItem {
+  id: string
+  rawNumber: string
+  formattedNumber: string
+  bin: string
+  checkDigit: number
+  networkType: string | null
+  networkName: string
+  length: number
+  expMonth: string
+  expYear: string
+  cvv: string
+  codeName: string
+  codeSize: number
+  isValid: boolean
+  isPotentiallyValid: boolean
+}
+
+export interface CheckDigitAnalysis {
+  payloadDigits: string
+  checkDigit: number
+  completedNumber: string
+  formattedNumber: string
+  payloadSum: number
+  completedSum: number
+  validation: CardNumberValidation
+}
+
