@@ -13,10 +13,13 @@ import { processBatchValidation, PRESET_CARDS } from '../utils/cardValidator'
 import { CardBrandLogo } from './CardBrandLogo'
 import type { BatchItemResult } from '../types/card'
 
-const SAMPLE_BATCH_INPUT = `${PRESET_CARDS.map((p) => p.number).join('\n')}
-4000000000000009
-1234567890123456
-5555555555554444`
+const SAMPLE_BATCH_INPUT = Array.from(
+  new Set([
+    ...PRESET_CARDS.map((p) => p.number),
+    '1234567890123456',
+    '5555555555554444',
+  ])
+).join('\n')
 
 export const BatchValidator: React.FC = () => {
   const [inputText, setInputText] = useState(SAMPLE_BATCH_INPUT)
@@ -45,14 +48,15 @@ export const BatchValidator: React.FC = () => {
       'Expected Lengths',
       'Security Code',
     ]
-    const rows = results.map((r) => [
-      `"${r.cleanedNumber}"`,
-      `"${r.brand}"`,
+    const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`
+    const rows = filteredResults.map((r) => [
+      escapeCsv(r.cleanedNumber),
+      escapeCsv(r.brand),
       r.isValid,
       r.isPotentiallyValid,
       r.length,
-      `"${r.expectedLengths.join(';')}"`,
-      `"${r.codeName} (${r.codeSize})"`,
+      escapeCsv(r.expectedLengths.join(';')),
+      escapeCsv(`${r.codeName} (${r.codeSize})`),
     ])
     const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
@@ -61,14 +65,23 @@ export const BatchValidator: React.FC = () => {
     link.href = url
     link.setAttribute('download', 'card-validator-batch-results.csv')
     document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    try {
+      link.click()
+    } finally {
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    }
   }
 
-  const handleCopyResults = () => {
-    navigator.clipboard.writeText(JSON.stringify(results, null, 2))
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const handleCopyResults = async () => {
+    if (!navigator.clipboard?.writeText) return
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(filteredResults, null, 2))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
   }
 
   return (

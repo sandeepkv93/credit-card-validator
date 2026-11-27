@@ -186,7 +186,7 @@ export const CreditCardVisual: React.FC<CreditCardVisualProps> = ({
             </div>
 
             <div className="flex items-center justify-between text-[8px] text-white/60 mt-2">
-              <span>{cardInfo?.code?.name || 'CVV'} code length: {cardInfo?.code?.size || 3} digits</span>
+              <span>{cardInfo?.code?.name || 'CVV'} code length: {cardInfo?.code?.size ?? '3–4'} digits</span>
               <span>Not valid unless signed</span>
             </div>
           </div>

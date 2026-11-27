@@ -19,6 +19,7 @@ import type {
   PresetCardItem,
 } from '../types/card'
 import {
+  validateCardNumber,
   formatCardNumber,
   formatExpirationDate,
   PRESET_CARDS,
@@ -49,15 +50,15 @@ export const CardForm: React.FC<CardFormProps> = ({
   onSelectPreset,
 }) => {
   const [copied, setCopied] = useState(false)
-  const [isSubmitted, setIsSubmitted] = useState(false)
+  const [submittedFormData, setSubmittedFormData] = useState<CardFormData | null>(null)
   const [submissionSuccess, setSubmissionSuccess] = useState<boolean | null>(null)
   const numberInputRef = useRef<HTMLInputElement>(null)
 
+  const isSubmitted = submittedFormData === formData
+
   const cardInfo = numberValidation.card
   const codeName = cardInfo?.code?.name || 'CVV'
-  const codeSize = cardInfo?.code?.size || 3
-  const expectedLengths = cardInfo?.lengths || [16]
-  const gaps = cardInfo?.gaps || [4, 8, 12]
+  const codeSize: number | number[] = cardInfo?.code?.size ?? [3, 4]
 
   const isFormCompletelyValid =
     numberValidation.isValid &&
@@ -68,10 +69,16 @@ export const CardForm: React.FC<CardFormProps> = ({
 
   const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawVal = e.target.value.replace(/\D/g, '')
-    // Cap to max length if defined by card or fallback 19
-    const maxLen = expectedLengths[expectedLengths.length - 1] || 19
+    const nextValidation = validateCardNumber(rawVal)
+    const nextLengths = nextValidation.card?.lengths
+    // Cap to max length defined by the incoming card brand or fallback 19
+    const maxLen =
+      nextLengths && nextLengths.length > 0 ? Math.max(...nextLengths) : 19
     const trimmed = rawVal.slice(0, maxLen)
-    const formatted = formatCardNumber(trimmed, gaps)
+    const trimmedValidation =
+      trimmed === rawVal ? nextValidation : validateCardNumber(trimmed)
+    const nextGaps = trimmedValidation.card?.gaps || [4, 8, 12]
+    const formatted = formatCardNumber(trimmed, nextGaps)
 
     onChange({
       ...formData,
@@ -96,12 +103,15 @@ export const CardForm: React.FC<CardFormProps> = ({
     })
   }
 
-  const handleCopyNumber = () => {
+  const handleCopyNumber = async () => {
     const rawDigits = formData.number.replace(/\D/g, '')
-    if (rawDigits) {
-      navigator.clipboard.writeText(rawDigits)
+    if (!rawDigits || !navigator.clipboard?.writeText) return
+    try {
+      await navigator.clipboard.writeText(rawDigits)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
     }
   }
 
@@ -113,7 +123,7 @@ export const CardForm: React.FC<CardFormProps> = ({
       cvv: '',
       postalCode: '',
     })
-    setIsSubmitted(false)
+    setSubmittedFormData(null)
     setSubmissionSuccess(null)
     onFlipCard(false)
     numberInputRef.current?.focus()
@@ -127,7 +137,7 @@ export const CardForm: React.FC<CardFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsSubmitted(true)
+    setSubmittedFormData(formData)
 
     if (isFormCompletelyValid) {
       setSubmissionSuccess(true)
@@ -310,9 +320,13 @@ export const CardForm: React.FC<CardFormProps> = ({
                   <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-medium">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Valid
                   </span>
-                ) : (
+                ) : nameValidation.isPotentiallyValid ? (
                   <span className="text-amber-500 inline-flex items-center gap-1 font-medium">
                     <Clock className="w-3.5 h-3.5" /> Incomplete
+                  </span>
+                ) : (
+                  <span className="text-rose-500 dark:text-rose-400 inline-flex items-center gap-1 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5" /> Invalid
                   </span>
                 )}
               </span>
@@ -338,7 +352,9 @@ export const CardForm: React.FC<CardFormProps> = ({
                 ? 'border-slate-300 dark:border-slate-700 focus:ring-blue-500'
                 : nameValidation.isValid
                 ? 'border-emerald-500/80 focus:ring-emerald-500'
-                : 'border-amber-500/80 focus:ring-amber-500'
+                : nameValidation.isPotentiallyValid
+                ? 'border-amber-500/80 focus:ring-amber-500'
+                : 'border-rose-500/80 focus:ring-rose-500 bg-rose-50/10'
             }`}
           />
         </div>
@@ -398,14 +414,18 @@ export const CardForm: React.FC<CardFormProps> = ({
                 title={`${codeName} code`}
               >
                 <span>{codeName}</span>
-                <span className="text-[10px] text-slate-400 font-mono">({codeSize}d)</span>
+                <span className="text-[10px] text-slate-400 font-mono">
+                  ({Array.isArray(codeSize) ? codeSize.join('–') : codeSize}d)
+                </span>
               </label>
               {formData.cvv.trim() && (
                 <span className="text-xs">
                   {cvvValidation.isValid ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : (
+                  ) : cvvValidation.isPotentiallyValid ? (
                     <Clock className="w-3.5 h-3.5 text-amber-500" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
                   )}
                 </span>
               )}
@@ -426,7 +446,9 @@ export const CardForm: React.FC<CardFormProps> = ({
                   ? 'border-slate-300 dark:border-slate-700 focus:ring-blue-500'
                   : cvvValidation.isValid
                   ? 'border-emerald-500/80 focus:ring-emerald-500'
-                  : 'border-amber-500/80 focus:ring-amber-500'
+                  : cvvValidation.isPotentiallyValid
+                  ? 'border-amber-500/80 focus:ring-amber-500'
+                  : 'border-rose-500/80 focus:ring-rose-500 bg-rose-50/10'
               }`}
             />
           </div>
@@ -444,8 +466,10 @@ export const CardForm: React.FC<CardFormProps> = ({
                 <span className="text-xs">
                   {postalValidation.isValid ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : (
+                  ) : postalValidation.isPotentiallyValid ? (
                     <Clock className="w-3.5 h-3.5 text-amber-500" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
                   )}
                 </span>
               )}
@@ -470,7 +494,9 @@ export const CardForm: React.FC<CardFormProps> = ({
                   ? 'border-slate-300 dark:border-slate-700 focus:ring-blue-500'
                   : postalValidation.isValid
                   ? 'border-emerald-500/80 focus:ring-emerald-500'
-                  : 'border-amber-500/80 focus:ring-amber-500'
+                  : postalValidation.isPotentiallyValid
+                  ? 'border-amber-500/80 focus:ring-amber-500'
+                  : 'border-rose-500/80 focus:ring-rose-500 bg-rose-50/10'
               }`}
             />
           </div>

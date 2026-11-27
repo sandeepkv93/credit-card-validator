@@ -139,7 +139,7 @@ export function formatCardNumber(value: string, gaps: number[] = [4, 8, 12]): st
  * Formats expiration date string to MM / YY or MM / YYYY
  */
 export function formatExpirationDate(value: string): string {
-  const cleaned = value.replace(/\D/g, '').slice(0, 4)
+  const cleaned = value.replace(/\D/g, '').slice(0, 6)
   if (cleaned.length >= 3) {
     return `${cleaned.slice(0, 2)} / ${cleaned.slice(2)}`
   }
@@ -253,7 +253,7 @@ export function getCardBrandDesign(type?: string | null): CardBrandDesign {
     case 'hipercard':
     case 'hiper':
       return {
-        name: 'Hipercard',
+        name: type === 'hiper' ? 'Hiper' : 'Hipercard',
         bgGradient: 'from-rose-700 via-stone-900 to-zinc-950',
         textColor: 'text-white',
         accentColor: '#f43f5e',
@@ -357,6 +357,14 @@ export function computeLuhnReport(cardNumber: string): LuhnReport | null {
 }
 
 /**
+ * Compute a 2-digit expiration year relative to the current year so test presets never expire.
+ */
+function getRelativeExpiryYear(offsetYears: number): string {
+  const year = new Date().getFullYear() + offsetYears
+  return String(((year % 100) + 100) % 100).padStart(2, '0')
+}
+
+/**
  * Presets of real test card numbers verified by Braintree card-validator
  */
 export const PRESET_CARDS: PresetCardItem[] = [
@@ -367,7 +375,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '4000000000000002',
     cvv: '123',
     expMonth: '12',
-    expYear: '29',
+    expYear: getRelativeExpiryYear(3),
     postalCode: '94103',
     holderName: 'ALEXANDER SMITH',
     description: 'Standard 16-digit Visa card with 3-digit CVV',
@@ -382,7 +390,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '5100000000000008',
     cvv: '876',
     expMonth: '08',
-    expYear: '30',
+    expYear: getRelativeExpiryYear(4),
     postalCode: '10001',
     holderName: 'EMILY R. JOHNSON',
     description: 'Mastercard 16-digit with 3-digit CVC code',
@@ -397,7 +405,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '340000000000009',
     cvv: '9876',
     expMonth: '11',
-    expYear: '28',
+    expYear: getRelativeExpiryYear(2),
     postalCode: '90210',
     holderName: 'JORDAN T. BLAKE',
     description: '15-digit Amex with 4-digit front CID and 4-6-5 gap layout',
@@ -412,7 +420,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '6011000000000004',
     cvv: '542',
     expMonth: '04',
-    expYear: '29',
+    expYear: getRelativeExpiryYear(3),
     postalCode: '60601',
     holderName: 'MORGAN REESE',
     description: 'Discover card with 3-digit CID code',
@@ -427,7 +435,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '30000000000004',
     cvv: '321',
     expMonth: '09',
-    expYear: '28',
+    expYear: getRelativeExpiryYear(2),
     postalCode: '75001',
     holderName: 'SEBASTIAN VANE',
     description: '14-digit Diners Club with 4-6-4 spacing',
@@ -442,7 +450,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '2131000000000008',
     cvv: '654',
     expMonth: '06',
-    expYear: '29',
+    expYear: getRelativeExpiryYear(3),
     postalCode: '100-0001',
     holderName: 'KENJI SATO',
     description: 'Japan Credit Bureau international card',
@@ -457,7 +465,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '62000000000005',
     cvv: '789',
     expMonth: '10',
-    expYear: '30',
+    expYear: getRelativeExpiryYear(4),
     postalCode: '200000',
     holderName: 'WEI ZHANG',
     description: 'China UnionPay with 3-digit CVN security code',
@@ -472,7 +480,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '493698000004',
     cvv: '444',
     expMonth: '03',
-    expYear: '28',
+    expYear: getRelativeExpiryYear(2),
     postalCode: 'EC1A 1BB',
     holderName: 'LUCAS MOREAU',
     description: '12-digit Maestro debit card',
@@ -487,7 +495,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '4011780000000006',
     cvv: '321',
     expMonth: '05',
-    expYear: '29',
+    expYear: getRelativeExpiryYear(3),
     postalCode: '01310-100',
     holderName: 'GABRIEL SILVA',
     description: 'Brazilian national payment scheme with CVE',
@@ -502,7 +510,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '2200000000000004',
     cvv: '129',
     expMonth: '07',
-    expYear: '29',
+    expYear: getRelativeExpiryYear(3),
     postalCode: '101000',
     holderName: 'DMITRI IVANOV',
     description: 'Mir payment system card with CVP2',
@@ -517,11 +525,71 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '6062820000000003',
     cvv: '912',
     expMonth: '02',
-    expYear: '30',
+    expYear: getRelativeExpiryYear(4),
     postalCode: '04538-133',
     holderName: 'JULIANA COSTA',
     description: 'Brazilian credit card brand',
     codeName: 'CVC',
+    codeSize: 3,
+    isValid: true,
+  },
+  {
+    id: 'hiper-valid',
+    name: 'Hiper (Valid)',
+    type: 'hiper',
+    number: '6370950000000005',
+    cvv: '458',
+    expMonth: '09',
+    expYear: getRelativeExpiryYear(3),
+    postalCode: '20040-020',
+    holderName: 'RAFAEL OLIVEIRA',
+    description: 'Brazilian Hiper card network with 3-digit CVC',
+    codeName: 'CVC',
+    codeSize: 3,
+    isValid: true,
+  },
+  {
+    id: 'troy-valid',
+    name: 'Troy (Valid)',
+    type: 'troy',
+    number: '9792000000000003',
+    cvv: '371',
+    expMonth: '11',
+    expYear: getRelativeExpiryYear(4),
+    postalCode: '34000',
+    holderName: 'EMRE YILMAZ',
+    description: 'Turkish national card payment scheme',
+    codeName: 'CVV',
+    codeSize: 3,
+    isValid: true,
+  },
+  {
+    id: 'verve-valid',
+    name: 'Verve (Valid)',
+    type: 'verve',
+    number: '5060990000000008',
+    cvv: '619',
+    expMonth: '05',
+    expYear: getRelativeExpiryYear(3),
+    postalCode: '100001',
+    holderName: 'CHINEDU OKAFOR',
+    description: 'Pan-African Verve payment card network',
+    codeName: 'CVV',
+    codeSize: 3,
+    isValid: true,
+  },
+  {
+    id: 'naranja-valid',
+    name: 'Naranja (Valid)',
+    type: 'naranja',
+    number: '5895620000000002',
+    cvv: '842',
+    expMonth: '08',
+    expYear: getRelativeExpiryYear(2),
+    postalCode: 'C1001',
+    holderName: 'SOFIA FERNANDEZ',
+    description: 'Argentine Naranja credit card network',
+    codeName: 'CVV',
     codeSize: 3,
     isValid: true,
   },
@@ -532,7 +600,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '4000000000000009', // Last digit wrong
     cvv: '123',
     expMonth: '12',
-    expYear: '29',
+    expYear: getRelativeExpiryYear(3),
     postalCode: '90210',
     holderName: 'TEST FAILING LUHN',
     description: 'Card number with valid Visa prefix and length, but failed Luhn mod 10',
@@ -547,7 +615,7 @@ export const PRESET_CARDS: PresetCardItem[] = [
     number: '5100000000000008',
     cvv: '321',
     expMonth: '01',
-    expYear: '20', // Expired
+    expYear: getRelativeExpiryYear(-3), // Always expired
     postalCode: '10001',
     holderName: 'EXPIRED CARDHOLDER',
     description: 'Valid Mastercard number but past expiration year',

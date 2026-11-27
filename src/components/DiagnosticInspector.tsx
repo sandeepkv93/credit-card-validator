@@ -80,7 +80,7 @@ export const DiagnosticInspector: React.FC<DiagnosticInspectorProps> = ({
         rawInput: formData.cvv,
         isValid: cvvValidation.isValid,
         isPotentiallyValid: cvvValidation.isPotentiallyValid,
-        expectedCode: numberValidation.card?.code || { name: 'CVV', size: 3 },
+        expectedCode: numberValidation.card?.code || { name: 'CVV', size: [3, 4] },
       },
       cardholderName: {
         rawInput: formData.holderName,
@@ -95,10 +95,15 @@ export const DiagnosticInspector: React.FC<DiagnosticInspectorProps> = ({
     },
   }
 
-  const handleCopyJson = () => {
-    navigator.clipboard.writeText(JSON.stringify(rawInspectionData, null, 2))
-    setCopiedJson(true)
-    setTimeout(() => setCopiedJson(false), 2000)
+  const handleCopyJson = async () => {
+    if (!navigator.clipboard?.writeText) return
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(rawInspectionData, null, 2))
+      setCopiedJson(true)
+      setTimeout(() => setCopiedJson(false), 2000)
+    } catch {
+      setCopiedJson(false)
+    }
   }
 
   return (
@@ -251,7 +256,9 @@ export const DiagnosticInspector: React.FC<DiagnosticInspectorProps> = ({
                   className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
                     cvvValidation.isValid
                       ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
+                      : cvvValidation.isPotentiallyValid
+                      ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
+                      : 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
                   }`}
                 >
                   isValid: {String(cvvValidation.isValid)}
@@ -267,7 +274,7 @@ export const DiagnosticInspector: React.FC<DiagnosticInspectorProps> = ({
                 <div className="flex justify-between">
                   <span>Expected Length:</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {numberValidation.card?.code?.size || 3} digits
+                    {numberValidation.card?.code?.size ?? '3–4'} digits
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -287,6 +294,8 @@ export const DiagnosticInspector: React.FC<DiagnosticInspectorProps> = ({
                   className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
                     nameValidation.isValid && postalValidation.isValid
                       ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                      : !nameValidation.isPotentiallyValid || !postalValidation.isPotentiallyValid
+                      ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
                       : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
                   }`}
                 >

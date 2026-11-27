@@ -15,30 +15,39 @@ import {
   validatePostalCode,
   formatCardNumber,
   formatExpirationDate,
+  PRESET_CARDS,
 } from './utils/cardValidator'
 import { Sparkles, CheckCircle2, AlertTriangle } from 'lucide-react'
+
+function buildFormDataFromPreset(preset: PresetCardItem): CardFormData {
+  const presetValidation = validateCardNumber(preset.number)
+  const gaps = presetValidation.card?.gaps || [4, 8, 12]
+  return {
+    number: formatCardNumber(preset.number, gaps),
+    holderName: preset.holderName,
+    expiration: formatExpirationDate(`${preset.expMonth}${preset.expYear}`),
+    cvv: preset.cvv,
+    postalCode: preset.postalCode,
+  }
+}
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('interactive')
   const [isFlipped, setIsFlipped] = useState(false)
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
-      return (
-        localStorage.getItem('theme') === 'dark' ||
-        window.matchMedia('(prefers-color-scheme: dark)').matches
-      )
+      const savedTheme = localStorage.getItem('theme')
+      if (savedTheme === 'dark') return true
+      if (savedTheme === 'light') return false
+      return window.matchMedia('(prefers-color-scheme: dark)').matches
     }
     return false
   })
 
   // Form State initialized with a clean preset for instant demonstration
-  const [formData, setFormData] = useState<CardFormData>({
-    number: '4000 0000 0000 0002',
-    holderName: 'ALEXANDER SMITH',
-    expiration: '12 / 29',
-    cvv: '123',
-    postalCode: '94103',
-  })
+  const [formData, setFormData] = useState<CardFormData>(() =>
+    buildFormDataFromPreset(PRESET_CARDS[0])
+  )
 
   // Theme synchronization
   useEffect(() => {
@@ -62,17 +71,7 @@ export function App() {
   const postalValidation = validatePostalCode(formData.postalCode)
 
   const handleSelectPreset = (preset: PresetCardItem) => {
-    const gaps = numberValidation.card?.gaps || [4, 8, 12]
-    const formattedNum = formatCardNumber(preset.number, gaps)
-    const formattedExp = formatExpirationDate(`${preset.expMonth}${preset.expYear}`)
-
-    setFormData({
-      number: formattedNum,
-      holderName: preset.holderName,
-      expiration: formattedExp,
-      cvv: preset.cvv,
-      postalCode: preset.postalCode,
-    })
+    setFormData(buildFormDataFromPreset(preset))
     setIsFlipped(false)
   }
 
@@ -133,7 +132,7 @@ export function App() {
                     </div>
 
                     <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-                      <span>Luhn Checksum:</span>
+                      <span>Number Check:</span>
                       {numberValidation.isValid ? (
                         <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" /> Passed
@@ -142,7 +141,14 @@ export function App() {
                         <span className="text-amber-500 font-medium">Typing / Incomplete</span>
                       ) : (
                         <span className="text-rose-500 font-medium flex items-center gap-1">
-                          <AlertTriangle className="w-3.5 h-3.5" /> Checksum Failed
+                          <AlertTriangle className="w-3.5 h-3.5" />{' '}
+                          {!numberValidation.card
+                            ? 'Unrecognized Prefix'
+                            : !numberValidation.card.lengths.includes(
+                                formData.number.replace(/\D/g, '').length
+                              )
+                            ? 'Invalid Length'
+                            : 'Checksum Failed'}
                         </span>
                       )}
                     </div>
@@ -150,7 +156,7 @@ export function App() {
                     <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                       <span>Security Code Spec:</span>
                       <span className="font-mono">
-                        {numberValidation.card?.code?.name || 'CVV'} ({numberValidation.card?.code?.size || 3} digits)
+                        {numberValidation.card?.code?.name || 'CVV'} ({numberValidation.card?.code?.size ?? '3–4'} digits)
                       </span>
                     </div>
                   </div>

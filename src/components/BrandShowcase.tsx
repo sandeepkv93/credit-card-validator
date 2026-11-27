@@ -33,7 +33,7 @@ export const BrandShowcase: React.FC<BrandShowcaseProps> = ({
         {typeKeys.map((key) => {
           const typeId = (cardTypes as Record<string, string>)[key]
           const info = creditCardType.getTypeInfo(typeId)
-          const matchedPreset = PRESET_CARDS.find((p) => p.type === typeId)
+          const matchedPreset = PRESET_CARDS.find((p) => p.type === typeId && p.isValid)
           const isCurrent = currentBrand === typeId
 
           return (
