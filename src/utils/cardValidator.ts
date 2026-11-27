@@ -163,138 +163,138 @@ export function getCardBrandDesign(type?: string | null): CardBrandDesign {
     case 'visa':
       return {
         name: 'Visa',
-        bgGradient: 'from-blue-700 via-indigo-900 to-slate-950',
+        bgGradient: 'from-[#162742] via-[#101C31] to-[#0A101B]',
         textColor: 'text-white',
-        accentColor: '#3b82f6',
-        badgeBg: 'bg-blue-500/20 text-blue-200 border-blue-400/30',
-        glowColor: 'rgba(59, 130, 246, 0.4)',
+        accentColor: '#3B6CB7',
+        badgeBg: 'bg-white/10 text-[#DCE6F5] border-white/15',
+        glowColor: 'rgba(16, 28, 49, 0.45)',
       }
     case 'mastercard':
       return {
         name: 'Mastercard',
-        bgGradient: 'from-amber-600 via-rose-900 to-zinc-950',
+        bgGradient: 'from-[#2A1D19] via-[#1E1512] to-[#120D0B]',
         textColor: 'text-white',
-        accentColor: '#f97316',
-        badgeBg: 'bg-orange-500/20 text-orange-200 border-orange-400/30',
-        glowColor: 'rgba(249, 115, 22, 0.4)',
+        accentColor: '#C86432',
+        badgeBg: 'bg-white/10 text-[#F5E4D8] border-white/15',
+        glowColor: 'rgba(42, 29, 25, 0.45)',
       }
     case 'american-express':
       return {
         name: 'American Express',
-        bgGradient: 'from-teal-700 via-cyan-900 to-slate-950',
+        bgGradient: 'from-[#15393A] via-[#0F2A2C] to-[#081718]',
         textColor: 'text-white',
-        accentColor: '#06b6d4',
-        badgeBg: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/30',
-        glowColor: 'rgba(6, 182, 212, 0.4)',
+        accentColor: '#4BA3A1',
+        badgeBg: 'bg-white/10 text-[#D4ECEB] border-white/15',
+        glowColor: 'rgba(15, 42, 44, 0.45)',
       }
     case 'discover':
       return {
         name: 'Discover',
-        bgGradient: 'from-orange-600 via-stone-900 to-zinc-950',
+        bgGradient: 'from-[#3B2618] via-[#271911] to-[#140D09]',
         textColor: 'text-white',
-        accentColor: '#ea580c',
-        badgeBg: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
-        glowColor: 'rgba(234, 88, 12, 0.4)',
+        accentColor: '#D67B35',
+        badgeBg: 'bg-white/10 text-[#F4E1D1] border-white/15',
+        glowColor: 'rgba(39, 25, 17, 0.45)',
       }
     case 'diners-club':
       return {
         name: 'Diners Club',
-        bgGradient: 'from-sky-700 via-slate-800 to-slate-950',
+        bgGradient: 'from-[#25313E] via-[#1B242E] to-[#10151B]',
         textColor: 'text-white',
-        accentColor: '#38bdf8',
-        badgeBg: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
-        glowColor: 'rgba(56, 189, 248, 0.4)',
+        accentColor: '#7A99B8',
+        badgeBg: 'bg-white/10 text-[#DDE6F0] border-white/15',
+        glowColor: 'rgba(27, 36, 46, 0.45)',
       }
     case 'jcb':
       return {
         name: 'JCB',
-        bgGradient: 'from-emerald-700 via-blue-900 to-slate-950',
+        bgGradient: 'from-[#17352B] via-[#122624] to-[#0B1618]',
         textColor: 'text-white',
-        accentColor: '#10b981',
-        badgeBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
-        glowColor: 'rgba(16, 185, 129, 0.4)',
+        accentColor: '#419E7B',
+        badgeBg: 'bg-white/10 text-[#D7EDE5] border-white/15',
+        glowColor: 'rgba(18, 38, 36, 0.45)',
       }
     case 'unionpay':
       return {
         name: 'UnionPay',
-        bgGradient: 'from-red-700 via-cyan-900 to-neutral-950',
+        bgGradient: 'from-[#3A1C1E] via-[#231922] to-[#111319]',
         textColor: 'text-white',
-        accentColor: '#ef4444',
-        badgeBg: 'bg-rose-500/20 text-rose-200 border-rose-400/30',
-        glowColor: 'rgba(239, 68, 68, 0.4)',
+        accentColor: '#C95458',
+        badgeBg: 'bg-white/10 text-[#F2DADB] border-white/15',
+        glowColor: 'rgba(35, 25, 34, 0.45)',
       }
     case 'maestro':
       return {
         name: 'Maestro',
-        bgGradient: 'from-blue-600 via-red-900 to-zinc-950',
+        bgGradient: 'from-[#1D283B] via-[#241C24] to-[#131116]',
         textColor: 'text-white',
-        accentColor: '#60a5fa',
-        badgeBg: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/30',
-        glowColor: 'rgba(96, 165, 250, 0.4)',
+        accentColor: '#6C8CC4',
+        badgeBg: 'bg-white/10 text-[#DFE7F5] border-white/15',
+        glowColor: 'rgba(29, 40, 59, 0.45)',
       }
     case 'elo':
       return {
         name: 'Elo',
-        bgGradient: 'from-yellow-600 via-red-900 to-neutral-950',
+        bgGradient: 'from-[#352C18] via-[#231B13] to-[#130F0C]',
         textColor: 'text-white',
-        accentColor: '#eab308',
-        badgeBg: 'bg-yellow-500/20 text-yellow-200 border-yellow-400/30',
-        glowColor: 'rgba(234, 179, 8, 0.4)',
+        accentColor: '#C9A23F',
+        badgeBg: 'bg-white/10 text-[#F4EBD2] border-white/15',
+        glowColor: 'rgba(35, 27, 19, 0.45)',
       }
     case 'mir':
       return {
         name: 'Mir',
-        bgGradient: 'from-emerald-600 via-teal-900 to-slate-950',
+        bgGradient: 'from-[#143728] via-[#0F271D] to-[#081510]',
         textColor: 'text-white',
-        accentColor: '#22c55e',
-        badgeBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
-        glowColor: 'rgba(34, 197, 94, 0.4)',
+        accentColor: '#3BA372',
+        badgeBg: 'bg-white/10 text-[#D6EEE2] border-white/15',
+        glowColor: 'rgba(15, 39, 29, 0.45)',
       }
     case 'hipercard':
     case 'hiper':
       return {
         name: type === 'hiper' ? 'Hiper' : 'Hipercard',
-        bgGradient: 'from-rose-700 via-stone-900 to-zinc-950',
+        bgGradient: 'from-[#3D1A1F] via-[#291316] to-[#160B0C]',
         textColor: 'text-white',
-        accentColor: '#f43f5e',
-        badgeBg: 'bg-rose-500/20 text-rose-200 border-rose-400/30',
-        glowColor: 'rgba(244, 63, 94, 0.4)',
+        accentColor: '#C74E5B',
+        badgeBg: 'bg-white/10 text-[#F3D8DB] border-white/15',
+        glowColor: 'rgba(41, 19, 22, 0.45)',
       }
     case 'troy':
       return {
         name: 'Troy',
-        bgGradient: 'from-blue-700 via-sky-900 to-slate-950',
+        bgGradient: 'from-[#122940] via-[#0D1E2E] to-[#08121B]',
         textColor: 'text-white',
-        accentColor: '#38bdf8',
-        badgeBg: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
-        glowColor: 'rgba(56, 189, 248, 0.4)',
+        accentColor: '#4D94C7',
+        badgeBg: 'bg-white/10 text-[#D8E9F5] border-white/15',
+        glowColor: 'rgba(13, 30, 46, 0.45)',
       }
     case 'naranja':
       return {
         name: 'Naranja',
-        bgGradient: 'from-orange-600 via-amber-900 to-zinc-950',
+        bgGradient: 'from-[#422312] via-[#2B170D] to-[#170D08]',
         textColor: 'text-white',
-        accentColor: '#f97316',
-        badgeBg: 'bg-orange-500/20 text-orange-200 border-orange-400/30',
-        glowColor: 'rgba(249, 115, 22, 0.4)',
+        accentColor: '#DC7236',
+        badgeBg: 'bg-white/10 text-[#F6E2D5] border-white/15',
+        glowColor: 'rgba(43, 23, 13, 0.45)',
       }
     case 'verve':
       return {
         name: 'Verve',
-        bgGradient: 'from-teal-600 via-emerald-950 to-neutral-950',
+        bgGradient: 'from-[#10343B] via-[#0B252A] to-[#071619]',
         textColor: 'text-white',
-        accentColor: '#14b8a6',
-        badgeBg: 'bg-teal-500/20 text-teal-200 border-teal-400/30',
-        glowColor: 'rgba(20, 184, 166, 0.4)',
+        accentColor: '#489E9E',
+        badgeBg: 'bg-white/10 text-[#D4ECEC] border-white/15',
+        glowColor: 'rgba(11, 37, 42, 0.45)',
       }
     default:
       return {
         name: 'Credit Card',
-        bgGradient: 'from-slate-800 via-slate-900 to-zinc-950',
+        bgGradient: 'from-[#272522] via-[#1C1A18] to-[#11100F]',
         textColor: 'text-white',
-        accentColor: '#94a3b8',
-        badgeBg: 'bg-slate-700/40 text-slate-300 border-slate-600/30',
-        glowColor: 'rgba(148, 163, 184, 0.2)',
+        accentColor: '#9E978B',
+        badgeBg: 'bg-white/10 text-[#E5E0D7] border-white/15',
+        glowColor: 'rgba(23, 22, 20, 0.42)',
       }
   }
 }

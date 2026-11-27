@@ -1,31 +1,209 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 :root {
   color-scheme: light;
+
+  --canvas: #f4f0e8;
+  --surface: #fcfbf8;
+  --surface-subtle: #eae4d8;
+  --surface-hover: #f2ede3;
+
+  --border: #dbd4c5;
+  --border-strong: #b8ae9b;
+
+  --ink: #171614;
+  --ink-secondary: #544f47;
+  --ink-muted: #7d766a;
+
+  --accent: #0e5236;
+  --accent-hover: #093d27;
+  --accent-soft: #e3f0e8;
+  --accent-ink: #0b422b;
+
+  --brass: #926227;
+  --brass-soft: #f6ecdc;
+
+  --ok: #136743;
+  --ok-bg: #e4f2ea;
+  --ok-border: #b8dbc7;
+
+  --warn: #9a5d12;
+  --warn-bg: #faf0dc;
+  --warn-border: #e5caa0;
+
+  --err: #a62626;
+  --err-bg: #fbe8e8;
+  --err-border: #e7b8b8;
+
+  --panel-shadow: 0 1px 2px rgba(23, 22, 20, 0.04), 0 10px 26px -14px rgba(23, 22, 20, 0.1);
 }
 
 .dark {
   color-scheme: dark;
+
+  --canvas: #111110;
+  --surface: #181715;
+  --surface-subtle: #131210;
+  --surface-hover: #21201c;
+
+  --border: #2c2a25;
+  --border-strong: #433f38;
+
+  --ink: #f2eee6;
+  --ink-secondary: #aba496;
+  --ink-muted: #787166;
+
+  --accent: #32b37b;
+  --accent-hover: #44c88f;
+  --accent-soft: #132b20;
+  --accent-ink: #7ae3b5;
+
+  --brass: #d5a358;
+  --brass-soft: #282115;
+
+  --ok: #49c68d;
+  --ok-bg: #12291e;
+  --ok-border: #214d39;
+
+  --warn: #e3a94b;
+  --warn-bg: #2b2112;
+  --warn-border: #543e1d;
+
+  --err: #e66464;
+  --err-bg: #2e1616;
+  --err-border: #5e2828;
+
+  --panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 30px -16px rgba(0, 0, 0, 0.55);
+}
+
+html {
+  background-color: var(--canvas);
+  color: var(--ink);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  font-family: var(--font-sans);
+  background-color: var(--canvas);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  position: relative;
 }
 
-.dark body {
-  background-color: #090d16;
-  color: #f1f5f9;
+/* Subtle archival cotton paper / anodized metal grain */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
 }
 
-/* Card 3D Flip Styles */
+.dark body::before {
+  opacity: 0.045;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Typography utilities */
+.font-editorial {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural ledger panel */
+.ledger-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--panel-shadow);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.ledger-tray {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.ledger-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.ledger-input {
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.ledger-input::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.72;
+}
+
+.ledger-input:hover:not(:focus) {
+  border-color: var(--ink-secondary);
+}
+
+.ledger-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.ledger-input[data-state="valid"] {
+  border-color: var(--ok);
+}
+
+.ledger-input[data-state="valid"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+.ledger-input[data-state="warn"] {
+  border-color: var(--warn);
+}
+
+.ledger-input[data-state="warn"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent);
+}
+
+.ledger-input[data-state="error"] {
+  border-color: var(--err);
+}
+
+.ledger-input[data-state="error"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 18%, transparent);
+}
+
+/* Card 3D Flip & Tactile Metal Finishes */
 .perspective-1000 {
-  perspective: 1000px;
+  perspective: 1100px;
 }
 
 .transform-style-3d {
@@ -41,6 +219,49 @@ body {
   transform: rotateY(180deg);
 }
 
+/* Subtle engraved guilloché wave overlay for physical card specimen */
+.card-guilloche {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120' viewBox='0 0 220 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='0.65' stroke-opacity='0.14'%3E%3Cpath d='M-20 20 Q 35 -5, 90 20 T 200 20 T 310 20'/%3E%3Cpath d='M-20 32 Q 35 7, 90 32 T 200 32 T 310 32'/%3E%3Cpath d='M-20 44 Q 35 19, 90 44 T 200 44 T 310 44'/%3E%3Cpath d='M-20 56 Q 35 31, 90 56 T 200 56 T 310 56'/%3E%3Cpath d='M-20 68 Q 35 43, 90 68 T 200 68 T 310 68'/%3E%3Cpath d='M-20 80 Q 35 55, 90 80 T 200 80 T 310 80'/%3E%3Cpath d='M-20 92 Q 35 67, 90 92 T 200 92 T 310 92'/%3E%3Cpath d='M-20 104 Q 35 79, 90 104 T 200 104 T 310 104'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 220px 120px;
+}
+
+.card-brushed {
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Signature strip micro-pattern */
+.signature-pattern {
+  background-image: repeating-linear-gradient(
+    -35deg,
+    rgba(23, 22, 20, 0.07) 0px,
+    rgba(23, 22, 20, 0.07) 1.5px,
+    transparent 1.5px,
+    transparent 5px
+  );
+}
+
+/* Subtle reveal animation */
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-enter {
+  animation: panel-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
@@ -50,9 +271,9 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
-  border-radius: 9999px;
+  background: color-mix(in srgb, var(--ink-muted) 35%, transparent);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.6);
+  background: color-mix(in srgb, var(--ink-muted) 60%, transparent);
 }

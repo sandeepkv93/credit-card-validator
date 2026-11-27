@@ -1,15 +1,13 @@
 import React, { useState, useRef } from 'react'
-import confetti from 'canvas-confetti'
 import {
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  Sparkles,
   RotateCcw,
   Copy,
   Check,
   ShieldCheck,
   Shuffle,
+  Eye,
+  EyeOff,
+  X,
 } from 'lucide-react'
 import type {
   CardFormData,
@@ -22,6 +20,7 @@ import {
   validateCardNumber,
   formatCardNumber,
   formatExpirationDate,
+  computeLuhnReport,
   PRESET_CARDS,
 } from '../utils/cardValidator'
 import { CardBrandLogo } from './CardBrandLogo'
@@ -38,6 +37,77 @@ interface CardFormProps {
   onSelectPreset: (preset: PresetCardItem) => void
 }
 
+type FieldState = 'valid' | 'warn' | 'error' | undefined
+
+const QUICK_SPECIMENS: { id: string; label: string }[] = [
+  { id: 'visa-valid', label: 'Visa' },
+  { id: 'mastercard-valid', label: 'Mastercard' },
+  { id: 'amex-valid', label: 'Amex' },
+  { id: 'discover-valid', label: 'Discover' },
+  { id: 'invalid-luhn', label: 'Invalid Luhn' },
+]
+
+function getFieldState(
+  value: string,
+  validation: { isValid: boolean; isPotentiallyValid: boolean }
+): FieldState {
+  if (!value.trim()) return undefined
+  if (validation.isValid) return 'valid'
+  if (validation.isPotentiallyValid) return 'warn'
+  return 'error'
+}
+
+interface FieldStatusProps {
+  state: FieldState
+  validText: string
+  warnText?: string
+  errorText: string
+}
+
+const FieldStatus: React.FC<FieldStatusProps> = ({
+  state,
+  validText,
+  warnText = 'Incomplete',
+  errorText,
+}) => {
+  if (!state) return null
+
+  const dotClass =
+    state === 'valid'
+      ? 'bg-[var(--ok)]'
+      : state === 'warn'
+      ? 'bg-[var(--warn)]'
+      : 'bg-[var(--err)]'
+
+  const textClass =
+    state === 'valid'
+      ? 'text-[var(--ok)]'
+      : state === 'warn'
+      ? 'text-[var(--warn)]'
+      : 'text-[var(--err)]'
+
+  const label =
+    state === 'valid' ? validText : state === 'warn' ? warnText : errorText
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium ${textClass}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+      <span>{label}</span>
+    </span>
+  )
+}
+
+function formatLocalTimestamp(date: Date): string {
+  return date.toLocaleTimeString([], {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
 export const CardForm: React.FC<CardFormProps> = ({
   formData,
   onChange,
@@ -50,8 +120,10 @@ export const CardForm: React.FC<CardFormProps> = ({
   onSelectPreset,
 }) => {
   const [copied, setCopied] = useState(false)
+  const [showCvv, setShowCvv] = useState(false)
   const [submittedFormData, setSubmittedFormData] = useState<CardFormData | null>(null)
   const [submissionSuccess, setSubmissionSuccess] = useState<boolean | null>(null)
+  const [submittedAt, setSubmittedAt] = useState<string>('')
   const numberInputRef = useRef<HTMLInputElement>(null)
 
   const isSubmitted = submittedFormData === formData
@@ -59,6 +131,8 @@ export const CardForm: React.FC<CardFormProps> = ({
   const cardInfo = numberValidation.card
   const codeName = cardInfo?.code?.name || 'CVV'
   const codeSize: number | number[] = cardInfo?.code?.size ?? [3, 4]
+  const rawDigits = formData.number.replace(/\D/g, '')
+  const luhnReport = computeLuhnReport(formData.number)
 
   const isFormCompletelyValid =
     numberValidation.isValid &&
@@ -66,6 +140,15 @@ export const CardForm: React.FC<CardFormProps> = ({
     cvvValidation.isValid &&
     nameValidation.isValid &&
     postalValidation.isValid
+
+  const numberState = getFieldState(formData.number, numberValidation)
+  const nameState = getFieldState(formData.holderName, nameValidation)
+  const expirationState = getFieldState(formData.expiration, expirationValidation)
+  const cvvState = getFieldState(formData.cvv, cvvValidation)
+  const postalState = getFieldState(formData.postalCode, postalValidation)
+
+  const numberErrorText =
+    luhnReport && !luhnReport.isValidChecksum ? 'Checksum failed' : 'Invalid number'
 
   const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawVal = e.target.value.replace(/\D/g, '')
@@ -104,7 +187,6 @@ export const CardForm: React.FC<CardFormProps> = ({
   }
 
   const handleCopyNumber = async () => {
-    const rawDigits = formData.number.replace(/\D/g, '')
     if (!rawDigits || !navigator.clipboard?.writeText) return
     try {
       await navigator.clipboard.writeText(rawDigits)
@@ -125,6 +207,7 @@ export const CardForm: React.FC<CardFormProps> = ({
     })
     setSubmittedFormData(null)
     setSubmissionSuccess(null)
+    setSubmittedAt('')
     onFlipCard(false)
     numberInputRef.current?.focus()
   }
@@ -138,35 +221,58 @@ export const CardForm: React.FC<CardFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setSubmittedFormData(formData)
-
-    if (isFormCompletelyValid) {
-      setSubmissionSuccess(true)
-      try {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#3b82f6', '#10b981', '#f59e0b', '#6366f1', '#ec4899'],
-        })
-      } catch {
-        // Confetti fallback
-      }
-    } else {
-      setSubmissionSuccess(false)
-    }
+    setSubmissionSuccess(isFormCompletelyValid)
+    setSubmittedAt(formatLocalTimestamp(new Date()))
   }
 
+  const auditChecks = [
+    { label: 'PAN', passed: numberValidation.isValid },
+    { label: 'Luhn', passed: Boolean(luhnReport?.isValidChecksum) },
+    { label: 'Expiry', passed: expirationValidation.isValid },
+    { label: 'Code', passed: cvvValidation.isValid },
+    { label: 'Name', passed: nameValidation.isValid },
+    { label: 'Postal', passed: postalValidation.isValid },
+  ]
+
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-5 sm:p-7 transition-all">
-      {/* Quick Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-slate-100 dark:border-slate-800">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Quick Presets
-          </span>
+    <div className="ledger-panel rounded-lg overflow-hidden">
+      {/* Top Specimen Bar */}
+      <div className="bg-[var(--surface-subtle)]/65 px-5 py-3 border-b border-[var(--border)] space-y-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="ledger-label mr-1.5">Specimens</span>
+          {QUICK_SPECIMENS.map(({ id, label }) => {
+            const preset = PRESET_CARDS.find((p) => p.id === id)
+            if (!preset) return null
+            const isActive =
+              rawDigits === preset.number &&
+              formData.expiration === `${preset.expMonth} / ${preset.expYear}`
+            const isInvalidSpecimen = !preset.isValid
+
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onSelectPreset(preset)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                  isActive
+                    ? isInvalidSpecimen
+                      ? 'border-[var(--err-border)] bg-[var(--err-bg)] text-[var(--err)]'
+                      : 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                    : isInvalidSpecimen
+                    ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--err)] hover:border-[var(--err-border)] hover:bg-[var(--err-bg)]/50'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]'
+                }`}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]/70">
           <select
             aria-label="Load preset test card"
-            className="text-xs py-1.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="text-[11px] font-medium py-1 px-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] focus:outline-none focus:border-[var(--accent)] transition-colors cursor-pointer"
             onChange={(e) => {
               const selected = PRESET_CARDS.find((p) => p.id === e.target.value)
               if (selected) onSelectPreset(selected)
@@ -174,7 +280,7 @@ export const CardForm: React.FC<CardFormProps> = ({
             value=""
           >
             <option value="" disabled>
-              Select Card Preset...
+              All 17 network presets…
             </option>
             {PRESET_CARDS.map((preset) => (
               <option key={preset.id} value={preset.id}>
@@ -182,69 +288,59 @@ export const CardForm: React.FC<CardFormProps> = ({
               </option>
             ))}
           </select>
-        </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleRandomPreset}
-            className="inline-flex items-center gap-1 text-xs font-medium py-1.5 px-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors"
-            title="Fill random valid card"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Random Test</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleRandomPreset}
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium py-1 px-2.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
+              title="Load a random valid specimen"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              <span>Random</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleClear}
-            className="inline-flex items-center gap-1 text-xs font-medium py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-            title="Clear all fields"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleClear}
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium py-1 px-2.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
+              title="Clear all fields"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Clear</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Validation Form */}
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      {/* Form Body */}
+      <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5">
         {/* FIELD 1: Card Number */}
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
             <label
               htmlFor="cardNumber"
-              className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5"
+              className="ledger-label flex items-center gap-2"
             >
               <span>Card Number</span>
               {cardInfo && (
-                <span className="text-[11px] font-normal lowercase tracking-normal text-blue-600 dark:text-blue-400">
-                  ({cardInfo.niceType})
-                </span>
+                <>
+                  <span className="text-[var(--border-strong)]" aria-hidden="true">
+                    /
+                  </span>
+                  <span className="font-mono text-[11px] font-medium normal-case tracking-normal text-[var(--ink-secondary)]">
+                    {cardInfo.niceType}
+                  </span>
+                </>
               )}
             </label>
 
-            {/* Status Indicator Pill */}
-            {formData.number.trim() && (
-              <div className="flex items-center gap-1 text-xs">
-                {numberValidation.isValid ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Valid Luhn & Length
-                  </span>
-                ) : numberValidation.isPotentiallyValid ? (
-                  <span className="inline-flex items-center gap-1 text-amber-500 dark:text-amber-400 font-medium">
-                    <Clock className="w-3.5 h-3.5 animate-pulse" />
-                    Incomplete / Typing...
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-rose-500 dark:text-rose-400 font-medium">
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    Invalid Card Number
-                  </span>
-                )}
-              </div>
-            )}
+            <FieldStatus
+              state={numberState}
+              validText="Luhn verified"
+              warnText="Incomplete"
+              errorText={numberErrorText}
+            />
           </div>
 
           <div className="relative flex items-center">
@@ -264,27 +360,21 @@ export const CardForm: React.FC<CardFormProps> = ({
               value={formData.number}
               onChange={handleNumberChange}
               onFocus={() => onFlipCard(false)}
-              className={`w-full pl-13 pr-10 py-2.5 rounded-xl font-mono text-base tracking-wider bg-slate-50 dark:bg-slate-800/80 border text-slate-900 dark:text-white transition-all focus:outline-none focus:ring-2 ${
-                !formData.number.trim()
-                  ? 'border-slate-300 dark:border-slate-700 focus:ring-blue-500'
-                  : numberValidation.isValid
-                  ? 'border-emerald-500/80 focus:ring-emerald-500 bg-emerald-50/10'
-                  : numberValidation.isPotentiallyValid
-                  ? 'border-amber-500/80 focus:ring-amber-500 bg-amber-50/10'
-                  : 'border-rose-500/80 focus:ring-rose-500 bg-rose-50/10'
-              }`}
+              data-state={numberState}
+              className="ledger-input rounded-md w-full pl-14 pr-11 py-2.5 font-mono text-[14px] sm:text-base tracking-[0.06em] sm:tracking-[0.12em]"
             />
 
-            {/* Quick Copy Number */}
-            {formData.number.trim() && (
+            {/* Copy Digits Action */}
+            {rawDigits && (
               <button
                 type="button"
                 onClick={handleCopyNumber}
-                className="absolute right-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                title="Copy card digits"
+                className="absolute right-2.5 p-1.5 rounded text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
+                title={copied ? 'Digits copied' : 'Copy raw card digits'}
+                aria-label="Copy raw card digits"
               >
                 {copied ? (
-                  <Check className="w-4 h-4 text-emerald-500" />
+                  <Check className="w-4 h-4 text-[var(--ok)]" />
                 ) : (
                   <Copy className="w-4 h-4" />
                 )}
@@ -292,45 +382,37 @@ export const CardForm: React.FC<CardFormProps> = ({
             )}
           </div>
 
-          {/* Subtext info */}
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1 px-1">
+          {/* Quiet BIN/IIN & Length Helper Line */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)] mt-1.5 font-mono">
             <span>
-              Supported: Visa, MC, Amex, Discover, JCB, Diners, UnionPay, Maestro + 7 more
+              {rawDigits.length >= 6
+                ? `BIN/IIN ${rawDigits.slice(0, 6)}`
+                : rawDigits.length > 0
+                ? `Prefix ${rawDigits}…`
+                : '15 networks: Visa, MC, Amex, Discover, JCB, Diners, UnionPay, Maestro + 7'}
             </span>
-            {cardInfo && (
-              <span className="font-mono">
-                Lengths: {cardInfo.lengths.join(', ')}
-              </span>
-            )}
+            <span>
+              {cardInfo
+                ? `Lengths: ${cardInfo.lengths.join(', ')} (${rawDigits.length} entered)`
+                : rawDigits.length > 0
+                ? `${rawDigits.length} digits`
+                : 'ISO/IEC 7812'}
+            </span>
           </div>
         </div>
 
         {/* FIELD 2: Cardholder Name */}
         <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label
-              htmlFor="holderName"
-              className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300"
-            >
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label htmlFor="holderName" className="ledger-label">
               Cardholder Name
             </label>
-            {formData.holderName.trim() && (
-              <span className="text-xs">
-                {nameValidation.isValid ? (
-                  <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Valid
-                  </span>
-                ) : nameValidation.isPotentiallyValid ? (
-                  <span className="text-amber-500 inline-flex items-center gap-1 font-medium">
-                    <Clock className="w-3.5 h-3.5" /> Incomplete
-                  </span>
-                ) : (
-                  <span className="text-rose-500 dark:text-rose-400 inline-flex items-center gap-1 font-medium">
-                    <AlertCircle className="w-3.5 h-3.5" /> Invalid
-                  </span>
-                )}
-              </span>
-            )}
+            <FieldStatus
+              state={nameState}
+              validText="Verified"
+              warnText="Incomplete"
+              errorText="Invalid"
+            />
           </div>
 
           <input
@@ -338,7 +420,7 @@ export const CardForm: React.FC<CardFormProps> = ({
             name="holderName"
             type="text"
             autoComplete="cc-name"
-            placeholder="Jane Doe"
+            placeholder="ALEXANDER SMITH"
             value={formData.holderName}
             onChange={(e) =>
               onChange({
@@ -347,40 +429,25 @@ export const CardForm: React.FC<CardFormProps> = ({
               })
             }
             onFocus={() => onFlipCard(false)}
-            className={`w-full px-3.5 py-2.5 rounded-xl font-medium text-sm bg-slate-50 dark:bg-slate-800/80 border text-slate-900 dark:text-white uppercase tracking-wide transition-all focus:outline-none focus:ring-2 ${
-              !formData.holderName.trim()
-                ? 'border-slate-300 dark:border-slate-700 focus:ring-blue-500'
-                : nameValidation.isValid
-                ? 'border-emerald-500/80 focus:ring-emerald-500'
-                : nameValidation.isPotentiallyValid
-                ? 'border-amber-500/80 focus:ring-amber-500'
-                : 'border-rose-500/80 focus:ring-rose-500 bg-rose-50/10'
-            }`}
+            data-state={nameState}
+            className="ledger-input rounded-md w-full px-3.5 py-2.5 text-sm font-medium uppercase tracking-[0.08em]"
           />
         </div>
 
-        {/* ROW 3: Expiration Date, CVV, Billing ZIP */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {/* ROW 3: Expires, Security Code, Billing Postal */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {/* Expiration Date */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="expiration"
-                className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300"
-              >
+            <div className="flex items-center justify-between gap-1.5 mb-1.5">
+              <label htmlFor="expiration" className="ledger-label">
                 Expires
               </label>
-              {formData.expiration.trim() && (
-                <span className="text-xs">
-                  {expirationValidation.isValid ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : expirationValidation.isPotentiallyValid ? (
-                    <Clock className="w-3.5 h-3.5 text-amber-500" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
-                  )}
-                </span>
-              )}
+              <FieldStatus
+                state={expirationState}
+                validText="Current"
+                warnText="Incomplete"
+                errorText="Invalid"
+              />
             </div>
 
             <input
@@ -393,86 +460,77 @@ export const CardForm: React.FC<CardFormProps> = ({
               value={formData.expiration}
               onChange={handleExpirationChange}
               onFocus={() => onFlipCard(false)}
-              className={`w-full px-3.5 py-2.5 rounded-xl font-mono text-sm bg-slate-50 dark:bg-slate-800/80 border text-slate-900 dark:text-white transition-all focus:outline-none focus:ring-2 ${
-                !formData.expiration.trim()
-                  ? 'border-slate-300 dark:border-slate-700 focus:ring-blue-500'
-                  : expirationValidation.isValid
-                  ? 'border-emerald-500/80 focus:ring-emerald-500'
-                  : expirationValidation.isPotentiallyValid
-                  ? 'border-amber-500/80 focus:ring-amber-500'
-                  : 'border-rose-500/80 focus:ring-rose-500'
-              }`}
+              data-state={expirationState}
+              className="ledger-input rounded-md w-full px-3.5 py-2.5 font-mono text-sm tracking-[0.08em]"
             />
           </div>
 
-          {/* Security Code (CVV / CVC / CID) */}
+          {/* Security Code (CVV / CVC / CID / CVN / CVE / CVP2) */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between gap-1.5 mb-1.5">
               <label
                 htmlFor="cvv"
-                className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1"
-                title={`${codeName} code`}
+                className="ledger-label flex items-center gap-1"
+                title={`${codeName} security code`}
               >
                 <span>{codeName}</span>
-                <span className="text-[10px] text-slate-400 font-mono">
+                <span className="font-mono text-[10px] font-normal normal-case tracking-normal text-[var(--ink-muted)]">
                   ({Array.isArray(codeSize) ? codeSize.join('–') : codeSize}d)
                 </span>
               </label>
-              {formData.cvv.trim() && (
-                <span className="text-xs">
-                  {cvvValidation.isValid ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : cvvValidation.isPotentiallyValid ? (
-                    <Clock className="w-3.5 h-3.5 text-amber-500" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
-                  )}
-                </span>
-              )}
+              <FieldStatus
+                state={cvvState}
+                validText="Valid"
+                warnText="Incomplete"
+                errorText="Invalid"
+              />
             </div>
 
-            <input
-              id="cvv"
-              name="cvv"
-              type="password"
-              inputMode="numeric"
-              autoComplete="cc-csc"
-              placeholder={'•'.repeat(Array.isArray(codeSize) ? codeSize[0] : codeSize)}
-              value={formData.cvv}
-              onChange={handleCvvChange}
-              onFocus={() => onFlipCard(true)}
-              className={`w-full px-3.5 py-2.5 rounded-xl font-mono text-sm tracking-widest bg-slate-50 dark:bg-slate-800/80 border text-slate-900 dark:text-white transition-all focus:outline-none focus:ring-2 ${
-                !formData.cvv.trim()
-                  ? 'border-slate-300 dark:border-slate-700 focus:ring-blue-500'
-                  : cvvValidation.isValid
-                  ? 'border-emerald-500/80 focus:ring-emerald-500'
-                  : cvvValidation.isPotentiallyValid
-                  ? 'border-amber-500/80 focus:ring-amber-500'
-                  : 'border-rose-500/80 focus:ring-rose-500 bg-rose-50/10'
-              }`}
-            />
+            <div className="relative flex items-center">
+              <input
+                id="cvv"
+                name="cvv"
+                type={showCvv ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete="cc-csc"
+                placeholder={'•'.repeat(Array.isArray(codeSize) ? codeSize[0] : codeSize)}
+                value={formData.cvv}
+                onChange={handleCvvChange}
+                onFocus={() => onFlipCard(true)}
+                data-state={cvvState}
+                className="ledger-input rounded-md w-full pl-3.5 pr-9 py-2.5 font-mono text-sm tracking-[0.14em]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCvv((prev) => !prev)
+                  onFlipCard(true)
+                }}
+                className="absolute right-2 p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
+                aria-label={showCvv ? `Hide ${codeName}` : `Show ${codeName}`}
+                title={showCvv ? `Hide ${codeName}` : `Show ${codeName}`}
+              >
+                {showCvv ? (
+                  <EyeOff className="w-3.5 h-3.5" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Billing Postal Code */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="postalCode"
-                className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300"
-              >
-                Billing ZIP
+            <div className="flex items-center justify-between gap-1.5 mb-1.5">
+              <label htmlFor="postalCode" className="ledger-label">
+                Billing Postal
               </label>
-              {formData.postalCode.trim() && (
-                <span className="text-xs">
-                  {postalValidation.isValid ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : postalValidation.isPotentiallyValid ? (
-                    <Clock className="w-3.5 h-3.5 text-amber-500" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
-                  )}
-                </span>
-              )}
+              <FieldStatus
+                state={postalState}
+                validText="Valid"
+                warnText="Incomplete"
+                errorText="Invalid"
+              />
             </div>
 
             <input
@@ -480,7 +538,7 @@ export const CardForm: React.FC<CardFormProps> = ({
               name="postalCode"
               type="text"
               autoComplete="postal-code"
-              placeholder="e.g. 90210"
+              placeholder="90210"
               value={formData.postalCode}
               onChange={(e) =>
                 onChange({
@@ -489,60 +547,92 @@ export const CardForm: React.FC<CardFormProps> = ({
                 })
               }
               onFocus={() => onFlipCard(false)}
-              className={`w-full px-3.5 py-2.5 rounded-xl font-mono text-sm bg-slate-50 dark:bg-slate-800/80 border text-slate-900 dark:text-white transition-all focus:outline-none focus:ring-2 ${
-                !formData.postalCode.trim()
-                  ? 'border-slate-300 dark:border-slate-700 focus:ring-blue-500'
-                  : postalValidation.isValid
-                  ? 'border-emerald-500/80 focus:ring-emerald-500'
-                  : postalValidation.isPotentiallyValid
-                  ? 'border-amber-500/80 focus:ring-amber-500'
-                  : 'border-rose-500/80 focus:ring-rose-500 bg-rose-50/10'
-              }`}
+              data-state={postalState}
+              className="ledger-input rounded-md w-full px-3.5 py-2.5 font-mono text-sm tracking-[0.06em]"
             />
           </div>
         </div>
 
-        {/* Submit Verification Action */}
-        <div className="pt-2">
+        {/* Primary Verification Action */}
+        <div className="pt-1">
           <button
             type="submit"
-            className={`w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-lg transition-all ${
+            className={`w-full py-2.5 px-4 rounded-md text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
               isFormCompletelyValid
-                ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white shadow-blue-500/25 cursor-pointer transform active:scale-[0.99]'
-                : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-700'
+                ? 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#FCFBF8] dark:text-[#0E1411] border border-transparent'
+                : 'bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] text-[var(--ink-secondary)] border border-[var(--border-strong)]'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>Verify & Validate Card Details</span>
-            {isFormCompletelyValid && <Sparkles className="w-4 h-4 text-amber-300 animate-spin" />}
+            <span>Verify &amp; Audit Card Details</span>
           </button>
         </div>
 
-        {/* Verification Result Feedback Banner */}
+        {/* Verification Audit Certificate / Receipt */}
         {isSubmitted && (
           <div
-            className={`p-3.5 rounded-xl text-xs flex items-start gap-3 transition-all ${
+            role="status"
+            aria-live="polite"
+            className={`animate-panel-enter rounded-md border border-[var(--border-strong)] border-l-[3px] bg-[var(--surface-subtle)]/55 overflow-hidden ${
               submissionSuccess
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
-                : 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                ? 'border-l-[var(--ok)]'
+                : 'border-l-[var(--err)]'
             }`}
           >
-            {submissionSuccess ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-            )}
-            <div className="flex-1">
-              <div className="font-semibold text-sm">
-                {submissionSuccess
-                  ? 'All Card Details are 100% Valid!'
-                  : 'Card Details Incomplete or Invalid'}
+            <div className="px-4 py-3 flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <span
+                  className={`mt-0.5 w-4 h-4 rounded-[3px] flex items-center justify-center shrink-0 border ${
+                    submissionSuccess
+                      ? 'bg-[var(--ok-bg)] border-[var(--ok-border)] text-[var(--ok)]'
+                      : 'bg-[var(--err-bg)] border-[var(--err-border)] text-[var(--err)]'
+                  }`}
+                >
+                  {submissionSuccess ? (
+                    <Check className="w-3 h-3 stroke-[2.5]" />
+                  ) : (
+                    <X className="w-3 h-3 stroke-[2.5]" />
+                  )}
+                </span>
+                <div>
+                  <div className="text-xs font-semibold tracking-tight text-[var(--ink)]">
+                    {submissionSuccess
+                      ? 'Verification Certificate — Passed'
+                      : 'Verification Audit — Discrepancy Detected'}
+                  </div>
+                  <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5">
+                    {submissionSuccess
+                      ? `${cardInfo?.niceType || 'Payment instrument'} passed Luhn mod-10 checksum, length, expiry, ${codeName}, cardholder, and postal validation.`
+                      : 'One or more instrument fields failed Braintree card-validator checks. Review highlighted fields above.'}
+                  </p>
+                </div>
               </div>
-              <p className="mt-0.5 text-xs opacity-90">
-                {submissionSuccess
-                  ? `Successfully validated ${cardInfo?.niceType || 'Card'} using Braintree card-validator. Card number passes Luhn mod-10 algorithm, expiration date is current, CVV length matches standard, and postal format is valid.`
-                  : 'Please check the highlighted fields above. Ensure the card number satisfies the Luhn checksum and expiration date is not in the past.'}
-              </p>
+
+              {submittedAt && (
+                <span className="font-mono text-[10.5px] text-[var(--ink-muted)] shrink-0">
+                  {submittedAt}
+                </span>
+              )}
+            </div>
+
+            <div className="px-4 py-2.5 border-t border-[var(--border)] bg-[var(--surface)]/75 flex flex-wrap items-center gap-1.5">
+              {auditChecks.map((check) => (
+                <span
+                  key={check.label}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] border font-mono text-[10px] font-semibold tracking-[0.04em] uppercase ${
+                    check.passed
+                      ? 'bg-[var(--ok-bg)] border-[var(--ok-border)] text-[var(--ok)]'
+                      : 'bg-[var(--err-bg)] border-[var(--err-border)] text-[var(--err)]'
+                  }`}
+                >
+                  {check.passed ? (
+                    <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                  ) : (
+                    <X className="w-2.5 h-2.5 stroke-[2.5]" />
+                  )}
+                  <span>{check.label}</span>
+                </span>
+              ))}
             </div>
           </div>
         )}

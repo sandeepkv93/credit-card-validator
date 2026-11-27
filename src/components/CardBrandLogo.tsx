@@ -180,7 +180,7 @@ export const CardBrandLogo: React.FC<CardBrandLogoProps> = ({
     default:
       return (
         <div
-          className={`${baseContainer} rounded-md bg-slate-200 dark:bg-slate-700/60 p-1 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600/50`}
+          className={`${baseContainer} rounded-md bg-[var(--surface-subtle)] p-1 text-[var(--ink-muted)] border border-[var(--border)]`}
           title="Generic Card"
         >
           <CreditCard className="h-full w-full stroke-[1.5]" />

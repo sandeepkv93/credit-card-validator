@@ -17,7 +17,7 @@ import {
   formatExpirationDate,
   PRESET_CARDS,
 } from './utils/cardValidator'
-import { Sparkles, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { RotateCw } from 'lucide-react'
 
 function buildFormDataFromPreset(preset: PresetCardItem): CardFormData {
   const presetValidation = validateCardNumber(preset.number)
@@ -29,6 +29,36 @@ function buildFormDataFromPreset(preset: PresetCardItem): CardFormData {
     cvv: preset.cvv,
     postalCode: preset.postalCode,
   }
+}
+
+const TAB_COPY: Record<
+  ActiveTab,
+  { eyebrow: string; title: string; subtitle: string }
+> = {
+  interactive: {
+    eyebrow: 'ISO/IEC 7812 · Client-Side Verification',
+    title: 'Payment Card Validator',
+    subtitle:
+      'Real-time BIN recognition, Luhn modulo-10 checksum tracing, expiration checks, and security code rules executed locally via Braintree card-validator.',
+  },
+  inspector: {
+    eyebrow: 'Telemetry · Braintree v10.0.4',
+    title: 'Diagnostic Inspector',
+    subtitle:
+      'Inspect live return payloads from every card-validator primitive alongside a step-by-step Luhn checksum calculation tape.',
+  },
+  batch: {
+    eyebrow: 'Bulk Processing · CSV & JSON',
+    title: 'Batch PAN Audit',
+    subtitle:
+      'Validate newline- or delimiter-separated test card lists locally with instant network classification and exportable reports.',
+  },
+  brands: {
+    eyebrow: 'Network Registry · 15 Schemes',
+    title: 'Supported Card Networks',
+    subtitle:
+      'Reference specification for all 15 payment schemes recognized by card-validator, including permitted lengths, gap patterns, and code standards.',
+  },
 }
 
 export function App() {
@@ -70,14 +100,42 @@ export function App() {
   const nameValidation = validateCardholderName(formData.holderName)
   const postalValidation = validatePostalCode(formData.postalCode)
 
+  const rawDigits = formData.number.replace(/\D/g, '')
+  const iinPrefix = rawDigits.length >= 6 ? rawDigits.slice(0, 6) : rawDigits || '—'
+
+  const allChecksPassed =
+    numberValidation.isValid &&
+    expirationValidation.isValid &&
+    cvvValidation.isValid &&
+    nameValidation.isValid &&
+    postalValidation.isValid
+
+  const numberStatusLabel = numberValidation.isValid
+    ? 'Passed'
+    : numberValidation.isPotentiallyValid
+    ? 'Incomplete'
+    : !numberValidation.card
+    ? 'Unknown BIN'
+    : !numberValidation.card.lengths.includes(rawDigits.length)
+    ? 'Invalid Length'
+    : 'Checksum Failed'
+
+  const numberStatusColor = numberValidation.isValid
+    ? 'text-[var(--ok)]'
+    : numberValidation.isPotentiallyValid
+    ? 'text-[var(--warn)]'
+    : 'text-[var(--err)]'
+
   const handleSelectPreset = (preset: PresetCardItem) => {
     setFormData(buildFormDataFromPreset(preset))
     setIsFlipped(false)
   }
 
+  const headerMeta = TAB_COPY[activeTab]
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100/70 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors">
-      {/* Top Navbar */}
+    <div className="min-h-screen flex flex-col bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
+      {/* Top Architectural Navigation Bar */}
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -86,84 +144,138 @@ export function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-12">
-        {/* Hero Section */}
-        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 mb-3 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Pure Client-Side Payment Verification Engine</span>
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-14">
+        {/* Asymmetric Editorial Masthead + Live Status Telemetry */}
+        <section className="pb-6 mb-7 border-b border-[var(--border)] flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div className="max-w-2xl">
+            <p className="ledger-label mb-1.5 text-[var(--brass)]">
+              {headerMeta.eyebrow}
+            </p>
+            <h1 className="font-editorial text-3xl sm:text-[40px] leading-[1.1] font-medium tracking-[-0.015em] text-[var(--ink)]">
+              {headerMeta.title}
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
+              {headerMeta.subtitle}
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Credit Card Validator
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            Real-time credit card validation powered by Braintree's official{' '}
-            <code className="text-blue-600 dark:text-blue-400 font-mono font-medium">card-validator</code>.
-            Detects card networks, runs Luhn modulo-10 algorithm checks, verifies expiration dates, security codes, and postal formats.
-          </p>
-        </div>
+
+          {/* Live Specimen Readout Strip */}
+          <div className="flex items-stretch border border-[var(--border)] bg-[var(--surface)] rounded-md divide-x divide-[var(--border)] self-start lg:self-end shrink-0">
+            <div className="px-3.5 py-2.5">
+              <div className="ledger-label mb-0.5">Active Network</div>
+              <div className="font-mono text-xs font-semibold text-[var(--ink)]">
+                {numberValidation.card?.niceType || 'Unidentified'}
+              </div>
+            </div>
+            <div className="px-3.5 py-2.5">
+              <div className="ledger-label mb-0.5">BIN / IIN</div>
+              <div className="font-mono text-xs font-semibold text-[var(--ink)]">
+                {iinPrefix}
+              </div>
+            </div>
+            <div className="px-3.5 py-2.5">
+              <div className="ledger-label mb-0.5">Overall State</div>
+              <div
+                className={`font-mono text-xs font-semibold flex items-center gap-1.5 ${
+                  allChecksPassed
+                    ? 'text-[var(--ok)]'
+                    : numberValidation.isPotentiallyValid
+                    ? 'text-[var(--warn)]'
+                    : 'text-[var(--err)]'
+                }`}
+              >
+                <span
+                  className="inline-block w-1.5 h-1.5 rounded-full bg-current"
+                  aria-hidden="true"
+                />
+                <span>
+                  {allChecksPassed
+                    ? 'Verified'
+                    : numberValidation.isPotentiallyValid
+                    ? 'Pending'
+                    : 'Attention'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Tab 1: Interactive Validator */}
         {activeTab === 'interactive' && (
-          <div className="space-y-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Left Column: Visual Card Preview & Details */}
-              <div className="lg:col-span-5 flex flex-col items-center">
-                <div className="w-full sticky top-24 space-y-4">
-                  <CreditCardVisual
-                    cardNumber={formData.number}
-                    holderName={formData.holderName}
-                    expiration={formData.expiration}
-                    cvv={formData.cvv}
-                    cardInfo={numberValidation.card}
-                    isFlipped={isFlipped}
-                    onCardClick={() => setIsFlipped((prev) => !prev)}
-                  />
-
-                  {/* Card Status & Details pill */}
-                  <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm text-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        Network Identification
-                      </span>
-                      <span className="font-mono font-bold text-blue-600 dark:text-blue-400">
-                        {numberValidation.card?.niceType || 'Unrecognized Brand'}
-                      </span>
+          <div className="space-y-8 animate-panel-enter">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+              {/* Left Column: Physical Card Specimen & Verification Ledger */}
+              <div className="lg:col-span-5">
+                <div className="lg:sticky lg:top-22 space-y-5">
+                  {/* Card Staging Plate */}
+                  <div className="ledger-panel rounded-lg overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-[var(--border)] bg-[var(--surface-subtle)]/65 flex items-center justify-between">
+                      <span className="ledger-label">Physical Specimen</span>
+                      <button
+                        type="button"
+                        onClick={() => setIsFlipped((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+                        aria-label={isFlipped ? 'Show front of card' : 'Show back of card'}
+                      >
+                        <RotateCw className="w-3 h-3" />
+                        <span>{isFlipped ? 'Front Face' : 'Reverse Face'}</span>
+                      </button>
                     </div>
 
-                    <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-                      <span>Number Check:</span>
-                      {numberValidation.isValid ? (
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Passed
-                        </span>
-                      ) : numberValidation.isPotentiallyValid ? (
-                        <span className="text-amber-500 font-medium">Typing / Incomplete</span>
-                      ) : (
-                        <span className="text-rose-500 font-medium flex items-center gap-1">
-                          <AlertTriangle className="w-3.5 h-3.5" />{' '}
-                          {!numberValidation.card
-                            ? 'Unrecognized Prefix'
-                            : !numberValidation.card.lengths.includes(
-                                formData.number.replace(/\D/g, '').length
-                              )
-                            ? 'Invalid Length'
-                            : 'Checksum Failed'}
-                        </span>
-                      )}
+                    <div className="p-5 sm:p-6 bg-[var(--surface-subtle)]/35">
+                      <CreditCardVisual
+                        cardNumber={formData.number}
+                        holderName={formData.holderName}
+                        expiration={formData.expiration}
+                        cvv={formData.cvv}
+                        cardInfo={numberValidation.card}
+                        isFlipped={isFlipped}
+                        onCardClick={() => setIsFlipped((prev) => !prev)}
+                      />
                     </div>
 
-                    <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-                      <span>Security Code Spec:</span>
-                      <span className="font-mono">
-                        {numberValidation.card?.code?.name || 'CVV'} ({numberValidation.card?.code?.size ?? '3–4'} digits)
-                      </span>
-                    </div>
+                    {/* Hairline Specification Ledger directly integrated into the specimen panel */}
+                    <dl className="divide-y divide-[var(--border)] border-t border-[var(--border)] text-xs">
+                      <div className="px-4 py-2.5 flex items-center justify-between">
+                        <dt className="text-[var(--ink-muted)]">Payment Network</dt>
+                        <dd className="font-mono font-medium text-[var(--ink)]">
+                          {numberValidation.card?.niceType || 'Unrecognized'}
+                        </dd>
+                      </div>
+
+                      <div className="px-4 py-2.5 flex items-center justify-between">
+                        <dt className="text-[var(--ink-muted)]">PAN / Luhn Check</dt>
+                        <dd
+                          className={`font-mono font-semibold flex items-center gap-1.5 ${numberStatusColor}`}
+                        >
+                          <span
+                            className="inline-block w-1.5 h-1.5 rounded-full bg-current"
+                            aria-hidden="true"
+                          />
+                          <span>{numberStatusLabel}</span>
+                        </dd>
+                      </div>
+
+                      <div className="px-4 py-2.5 flex items-center justify-between">
+                        <dt className="text-[var(--ink-muted)]">Security Code Spec</dt>
+                        <dd className="font-mono text-[var(--ink-secondary)]">
+                          {numberValidation.card?.code?.name || 'CVV'} ·{' '}
+                          {numberValidation.card?.code?.size ?? '3–4'} digits
+                        </dd>
+                      </div>
+
+                      <div className="px-4 py-2.5 flex items-center justify-between">
+                        <dt className="text-[var(--ink-muted)]">Permitted Lengths</dt>
+                        <dd className="font-mono text-[var(--ink-secondary)]">
+                          {numberValidation.card?.lengths.join(' / ') || '12–19'} digits
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
                 </div>
               </div>
 
-              {/* Right Column: Interactive Card Form */}
+              {/* Right Column: Precision Card Workbench Form */}
               <div className="lg:col-span-7">
                 <CardForm
                   formData={formData}
@@ -180,7 +292,7 @@ export function App() {
             </div>
 
             {/* Embedded Live Diagnostics below interactive form */}
-            <div className="pt-4">
+            <div className="pt-2">
               <DiagnosticInspector
                 formData={formData}
                 numberValidation={numberValidation}
@@ -195,7 +307,7 @@ export function App() {
 
         {/* Tab 2: Full Diagnostic Inspector */}
         {activeTab === 'inspector' && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-panel-enter">
             <DiagnosticInspector
               formData={formData}
               numberValidation={numberValidation}

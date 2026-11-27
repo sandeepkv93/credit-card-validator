@@ -1,14 +1,5 @@
-import React, { useState } from 'react'
-import {
-  ListChecks,
-  Download,
-  Copy,
-  Check,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Sparkles,
-} from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Download, Copy, Check } from 'lucide-react'
 import { processBatchValidation, PRESET_CARDS } from '../utils/cardValidator'
 import { CardBrandLogo } from './CardBrandLogo'
 import type { BatchItemResult } from '../types/card'
@@ -21,16 +12,28 @@ const SAMPLE_BATCH_INPUT = Array.from(
   ])
 ).join('\n')
 
+type FilterMode = 'all' | 'valid' | 'invalid'
+
 export const BatchValidator: React.FC = () => {
   const [inputText, setInputText] = useState(SAMPLE_BATCH_INPUT)
-  const [filterMode, setFilterMode] = useState<'all' | 'valid' | 'invalid'>('all')
+  const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const results: BatchItemResult[] = processBatchValidation(inputText)
 
   const totalCount = results.length
   const validCount = results.filter((r) => r.isValid).length
   const invalidCount = totalCount - validCount
+  const passRate = totalCount > 0 ? Math.round((validCount / totalCount) * 100) : 0
 
   const filteredResults = results.filter((r) => {
     if (filterMode === 'valid') return r.isValid
@@ -78,22 +81,34 @@ export const BatchValidator: React.FC = () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(filteredResults, null, 2))
       setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false)
+        copyTimerRef.current = null
+      }, 2000)
     } catch {
       setCopied(false)
     }
   }
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <section
+      aria-labelledby="batch-audit-heading"
+      className="ledger-panel rounded-lg overflow-hidden animate-panel-enter"
+    >
+      {/* Header Bar */}
+      <div className="px-5 sm:px-6 py-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-bold text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <ListChecks className="w-5 h-5 text-blue-500" />
-            Batch Card Validator
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Paste multiple credit card numbers (one per line) for high-speed validation and brand detection.
+          <h2
+            id="batch-audit-heading"
+            className="font-editorial text-xl font-medium tracking-tight text-[var(--ink)] leading-snug"
+          >
+            Input &amp; Verification Ledger
+          </h2>
+          <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
+            Paste one PAN per line or delimiter-separated rows for instant Luhn and network classification.
           </p>
         </div>
 
@@ -101,16 +116,22 @@ export const BatchValidator: React.FC = () => {
           <button
             type="button"
             onClick={handleCopyResults}
-            className="inline-flex items-center gap-1.5 text-xs py-1.5 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            disabled={filteredResults.length === 0}
+            className="inline-flex items-center gap-1.5 text-xs font-medium py-1.5 px-3 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? 'Copied' : 'Copy JSON'}</span>
+            {copied ? (
+              <Check className="w-3.5 h-3.5 text-[var(--ok)]" />
+            ) : (
+              <Copy className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
+            )}
+            <span>{copied ? 'Copied JSON' : 'Copy JSON'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleDownloadCsv}
-            className="inline-flex items-center gap-1.5 text-xs py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors shadow-sm"
+            disabled={filteredResults.length === 0}
+            className="inline-flex items-center gap-1.5 text-xs font-medium py-1.5 px-3 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#fcfbf8] dark:text-[#0d1511] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
@@ -118,169 +139,239 @@ export const BatchValidator: React.FC = () => {
         </div>
       </div>
 
-      {/* Input area */}
-      <div className="mb-5">
-        <div className="flex items-center justify-between text-xs mb-1.5">
-          <label htmlFor="batchCardNumbers" className="font-semibold text-slate-700 dark:text-slate-300">
-            Card Numbers (one per line)
+      {/* Input Tray */}
+      <div className="p-5 sm:p-6 border-b border-[var(--border)] bg-[var(--surface-subtle)]/40">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <label htmlFor="batchCardNumbers" className="ledger-label">
+            PAN Input Stream
           </label>
-          <button
-            type="button"
-            onClick={() => setInputText(SAMPLE_BATCH_INPUT)}
-            className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 text-[11px]"
-          >
-            <Sparkles className="w-3 h-3" />
-            <span>Load Sample Dataset</span>
-          </button>
+          <div className="flex items-center gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => setInputText(SAMPLE_BATCH_INPUT)}
+              className="text-[var(--accent)] hover:underline font-medium transition-colors cursor-pointer"
+            >
+              Load Sample Set
+            </button>
+            <span aria-hidden="true" className="text-[var(--border-strong)] select-none">
+              /
+            </span>
+            <button
+              type="button"
+              onClick={() => setInputText('')}
+              disabled={inputText.length === 0}
+              className="text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Clear
+            </button>
+          </div>
         </div>
         <textarea
           id="batchCardNumbers"
           rows={5}
+          spellCheck={false}
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder="Paste card numbers here..."
-          className="w-full p-3 font-mono text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Paste card numbers separated by newlines, commas, or semicolons..."
+          className="ledger-input rounded-md w-full p-3 font-mono text-xs leading-relaxed resize-y"
         />
       </div>
 
-      {/* Stats Counter Bar */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
-        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 text-center">
-          <div className="text-xl font-bold font-mono text-slate-800 dark:text-slate-200">
+      {/* KPI Ledger Strip */}
+      <div className="grid grid-cols-3 divide-x divide-[var(--border)] border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="px-4 sm:px-6 py-4">
+          <div className="ledger-label">Records Inspected</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)] tracking-tight">
             {totalCount}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider">
-            Total Cards
+        </div>
+
+        <div className="px-4 sm:px-6 py-4">
+          <div className="ledger-label">Luhn Verified</div>
+          <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
+            <span className="font-mono text-2xl font-semibold text-[var(--ok)] tracking-tight">
+              {validCount}
+            </span>
+            <span className="font-mono text-xs text-[var(--ink-muted)]">
+              {passRate}%
+            </span>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 text-center">
-          <div className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
-            {validCount}
-          </div>
-          <div className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 font-medium uppercase tracking-wider">
-            Valid (Luhn Passed)
-          </div>
-        </div>
-
-        <div className="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/50 text-center">
-          <div className="text-xl font-bold font-mono text-rose-600 dark:text-rose-400">
+        <div className="px-4 sm:px-6 py-4">
+          <div className="ledger-label">Failed / Incomplete</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-[var(--err)] tracking-tight">
             {invalidCount}
-          </div>
-          <div className="text-[11px] text-rose-600/80 dark:text-rose-400/80 font-medium uppercase tracking-wider">
-            Invalid / Failed
           </div>
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center justify-between mb-3 text-xs">
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+      {/* Filter Toolbar */}
+      <div className="px-5 sm:px-6 flex flex-wrap items-center justify-between gap-3 bg-[var(--surface)]">
+        <div
+          role="tablist"
+          aria-label="Filter validation records"
+          className="flex items-center gap-5"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={filterMode === 'all'}
             onClick={() => setFilterMode('all')}
-            className={`px-2.5 py-1 rounded font-medium transition-colors ${
+            className={`py-3 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
               filterMode === 'all'
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'border-[var(--ink)] text-[var(--ink)]'
+                : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]'
             }`}
           >
-            All ({totalCount})
+            All
+            <span className="ml-1.5 font-mono text-[11px] opacity-80">{totalCount}</span>
           </button>
+
           <button
             type="button"
+            role="tab"
+            aria-selected={filterMode === 'valid'}
             onClick={() => setFilterMode('valid')}
-            className={`px-2.5 py-1 rounded font-medium transition-colors ${
+            className={`py-3 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
               filterMode === 'valid'
-                ? 'bg-emerald-500 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'border-[var(--ok)] text-[var(--ok)]'
+                : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]'
             }`}
           >
-            Valid ({validCount})
+            Valid
+            <span className="ml-1.5 font-mono text-[11px] opacity-80">{validCount}</span>
           </button>
+
           <button
             type="button"
+            role="tab"
+            aria-selected={filterMode === 'invalid'}
             onClick={() => setFilterMode('invalid')}
-            className={`px-2.5 py-1 rounded font-medium transition-colors ${
+            className={`py-3 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
               filterMode === 'invalid'
-                ? 'bg-rose-500 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'border-[var(--err)] text-[var(--err)]'
+                : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]'
             }`}
           >
-            Invalid ({invalidCount})
+            Invalid
+            <span className="ml-1.5 font-mono text-[11px] opacity-80">{invalidCount}</span>
           </button>
         </div>
 
-        <span className="text-[11px] text-slate-400 font-mono">
-          Showing {filteredResults.length} records
+        <span className="py-2 text-[11px] font-mono text-[var(--ink-muted)]">
+          Showing {filteredResults.length} of {totalCount} records
         </span>
       </div>
 
       {/* Results Table */}
-      <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs border-collapse">
+          <thead className="bg-[var(--surface-subtle)]/70 border-y border-[var(--border)]">
             <tr>
-              <th className="py-2.5 px-3">#</th>
-              <th className="py-2.5 px-3">Brand</th>
-              <th className="py-2.5 px-3">Formatted Card Number</th>
-              <th className="py-2.5 px-3">Validation Status</th>
-              <th className="py-2.5 px-3">Length</th>
-              <th className="py-2.5 px-3">Code</th>
+              <th scope="col" className="ledger-label py-2.5 pl-5 sm:pl-6 pr-3 whitespace-nowrap">
+                #
+              </th>
+              <th scope="col" className="ledger-label py-2.5 px-3 whitespace-nowrap">
+                Network
+              </th>
+              <th scope="col" className="ledger-label py-2.5 px-3 whitespace-nowrap">
+                Formatted PAN
+              </th>
+              <th scope="col" className="ledger-label py-2.5 px-3 whitespace-nowrap">
+                Status
+              </th>
+              <th scope="col" className="ledger-label py-2.5 px-3 whitespace-nowrap">
+                Length
+              </th>
+              <th scope="col" className="ledger-label py-2.5 pl-3 pr-5 sm:pr-6 whitespace-nowrap text-right">
+                Security Code
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
+          <tbody className="divide-y divide-[var(--border)] bg-[var(--surface)]">
             {filteredResults.length > 0 ? (
               filteredResults.map((item, idx) => (
                 <tr
                   key={item.id}
-                  className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                  className="hover:bg-[var(--surface-hover)] transition-colors"
                 >
-                  <td className="py-2 px-3 text-slate-400 text-[11px]">{idx + 1}</td>
-                  <td className="py-2 px-3">
-                    <div className="flex items-center gap-2">
+                  <td className="py-2.5 pl-5 sm:pl-6 pr-3 font-mono text-[11px] text-[var(--ink-muted)] whitespace-nowrap">
+                    {String(idx + 1).padStart(2, '0')}
+                  </td>
+
+                  <td className="py-2.5 px-3 whitespace-nowrap">
+                    <div className="flex items-center gap-2.5">
                       <CardBrandLogo type={item.brandType} size="sm" />
-                      <span className="font-sans font-medium text-slate-800 dark:text-slate-200">
-                        {item.brand}
-                      </span>
+                      <span className="font-medium text-[var(--ink)]">{item.brand}</span>
                     </div>
                   </td>
-                  <td className="py-2 px-3 text-slate-800 dark:text-slate-200 font-semibold">
+
+                  <td className="py-2.5 px-3 font-mono font-medium text-[var(--ink)] tracking-wide whitespace-nowrap">
                     {item.formattedNumber || item.cleanedNumber}
                   </td>
-                  <td className="py-2 px-3 font-sans">
+
+                  <td className="py-2.5 px-3 whitespace-nowrap">
                     {item.isValid ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-                        <CheckCircle2 className="w-3 h-3" /> Valid Luhn
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm border font-mono text-[10px] font-semibold tracking-wider uppercase text-[var(--ok)] bg-[var(--ok-bg)] border-[var(--ok-border)]">
+                        VALID
                       </span>
                     ) : item.isPotentiallyValid ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
-                        <Clock className="w-3 h-3" /> Incomplete
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm border font-mono text-[10px] font-semibold tracking-wider uppercase text-[var(--warn)] bg-[var(--warn-bg)] border-[var(--warn-border)]">
+                        PENDING
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
-                        <XCircle className="w-3 h-3" /> Invalid
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm border font-mono text-[10px] font-semibold tracking-wider uppercase text-[var(--err)] bg-[var(--err-bg)] border-[var(--err-border)]">
+                        INVALID
                       </span>
                     )}
                   </td>
-                  <td className="py-2 px-3 text-slate-600 dark:text-slate-400 text-[11px]">
-                    {item.length} d {item.expectedLengths.length > 0 && `(exp ${item.expectedLengths.join('/')})`}
+
+                  <td className="py-2.5 px-3 font-mono text-[11px] text-[var(--ink-secondary)] whitespace-nowrap">
+                    <span>{item.length}d</span>
+                    {item.expectedLengths.length > 0 && (
+                      <span className="text-[var(--ink-muted)] ml-1.5">
+                        / {item.expectedLengths.join(',')}
+                      </span>
+                    )}
                   </td>
-                  <td className="py-2 px-3 text-slate-600 dark:text-slate-400 text-[11px]">
+
+                  <td className="py-2.5 pl-3 pr-5 sm:pr-6 font-mono text-[11px] text-[var(--ink-secondary)] whitespace-nowrap text-right">
                     {item.codeName} ({item.codeSize}d)
                   </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-slate-400 font-sans">
-                  No cards matched the current filter.
+                <td colSpan={6} className="py-10 px-6 text-center">
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    {totalCount === 0
+                      ? 'No PAN entries in the input stream.'
+                      : 'No records matched the active filter.'}
+                  </p>
+                  {totalCount === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setInputText(SAMPLE_BATCH_INPUT)}
+                      className="mt-2 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
+                    >
+                      Load Sample Set
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setFilterMode('all')}
+                      className="mt-2 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
+                    >
+                      Show all records
+                    </button>
+                  )}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   )
 }
